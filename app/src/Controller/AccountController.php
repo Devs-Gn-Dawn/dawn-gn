@@ -247,6 +247,13 @@ class AccountController extends AbstractController
     #[Route('/account/registration/{id}/edit', name: 'app_account_registration_edit', methods: ['POST'])]
     public function editRegistration(Request $request, Registration $registration, EntityManagerInterface $entityManager): JsonResponse
     {
+        // Un joueur ne peut modifier que ses propres inscriptions ; les orgas peuvent modifier toutes les inscriptions.
+        $currentUser = $this->getUser();
+        /** @var User $currentUser */
+        if (!$currentUser->isOrga() && $registration->getUser() !== $currentUser) {
+            return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
         $data = json_decode($request->getContent(), true);
 
         if (!$data || !isset($data['event']) || !isset($data['ticket'])) {
