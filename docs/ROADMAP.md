@@ -68,18 +68,30 @@ Branche `chore/phase3-ci-tests` (non poussée, à relire avant fusion).
 - [ ] Réduire la baseline PHPStan (121 erreurs) puis monter le niveau (6, 7).
 - [ ] Les tests créent le schéma depuis les entités (`SchemaTool`), pas depuis les migrations : ajouter une vérification `doctrine:schema:validate` / migrations vides en CI.
 - [ ] `User::modeCheckin()` utilise une session PHP native dans l'entité (non testable, contourné par `session.use_cookies=0` dans `phpunit.xml.dist`) : déplacer dans un service avec la session de la requête.
-- [ ] Anomalies relevées par les tests, à traiter en phase 4 : POST JSON vide ou invalide sur `/api/user/create`, `/api/user/{id}/update`, `/api/character/{id}/asset/add` renvoie 500 (TypeError) au lieu de 400 ; `/api/orga/character/{id}/available-skills` et `available-gear` n'ont pas de contrôle de propriété (lecture seule) ; usages dépréciés de `Request::get()`.
+- [x] Anomalies relevées par les tests : corrigées en phase 4 (400 au lieu de 500 sur JSON vide ou invalide, contrôle de propriété sur `available-skills` / `available-gear`). Plus aucun appel à `Request::get()` dans `src`.
 
 ## Phase 4 : durcissement de l'API et des comptes (3 à 4 jours)
 
-- [ ] Protection CSRF commune sur les ~35 routes POST `/api/...` (header `X-CSRF-Token` vérifié par un subscriber).
-- [ ] DTO avec `Assert` et `MapRequestPayload` pour `createUser`, `updateUser`, `api_contact_player` et les autres endpoints JSON.
-- [ ] Liste blanche des rôles acceptés.
-- [ ] `ExceptionListener` JSON avec messages d'erreur génériques.
-- [ ] Rate-limit et nettoyage du contenu sur `api_contact_player`.
-- [ ] `login_throttling` et politique de mot de passe (longueur minimale, `NotCompromisedPassword`) à l'inscription et au changement.
-- [ ] Suppression d'utilisateur : méthode DELETE seule, interdiction de se supprimer soi-même, gestion explicite des données liées.
-- [ ] Revoir `role_hierarchy` (faire hériter ORGA d'ADMIN si c'est voulu).
+Branche `chore/phase4-api-hardening` (non poussée, à relire avant fusion).
+
+- [x] Protection CSRF commune sur les routes d'écriture (en-tête `X-CSRF-Token` ou champ `_csrf_token`, vérifié par `ApiCsrfSubscriber`).
+- [x] DTO avec `Assert` et `MapRequestPayload` (`src/DTO/Api`) pour `createUser`, `updateUser`, `api_contact_player`, `asset/add` et les autres endpoints JSON principaux.
+- [x] Liste blanche des rôles acceptés.
+- [x] Réponses JSON d'erreur propres (`ApiPayloadExceptionSubscriber` : 400 / 415, messages génériques, jamais de 500 sur un corps vide ou invalide).
+- [x] Rate-limit (`symfony/rate-limiter`) et nettoyage du contenu sur `api_contact_player` et `/api/contact`.
+- [x] `login_throttling` (5 tentatives par minute) et politique de mot de passe (12 caractères minimum, `NotCompromisedPassword`, désactivé en test/CI) à l'inscription, au changement et à la réinitialisation.
+- [x] Suppression d'utilisateur : DELETE seul, interdiction de se supprimer soi-même, données liées via les cascades Doctrine.
+- [x] `role_hierarchy` : ADMIN hérite d'ORGA, ORGA et ADMIN héritent de USER (vérifié : un orga n'obtient aucun droit admin). `User::isOrga()` vaut aussi pour un admin.
+- [x] Contrôle de propriété sur `available-skills` / `available-gear`, et IDOR corrigé sur `editGear`, `deleteGear` et `editAsset`.
+- [ ] Reste à faire : `updateLoginInfo` ne demande pas le mot de passe actuel.
+- [ ] Reste à faire : `registration/edit` laisse l'utilisateur choisir l'événement et le billet.
+- [ ] Reste à faire : les endpoints classe / faction / type et `deleteAsset` ne sont pas encore sur des DTO.
+- [ ] Reste à faire : la validation du corps passe avant le contrôle de propriété (un non-propriétaire avec un corps invalide reçoit 400 et non 403 / 404).
+- [ ] Reste à faire : la route de filtre des utilisateurs accepte un JSON qui n'est pas un objet.
+- [ ] Reste à faire : les limiteurs de débit et le throttling de login sont indexés sur l'IP, donc dépendants de `TRUSTED_PROXIES` derrière un reverse proxy. Prévoir un stockage partagé (cache Redis / base) si plusieurs serveurs.
+- [ ] Reste à faire : `NotCompromisedPassword` appelle l'API HaveIBeenPwned en production (réseau sortant requis, échec silencieux si elle est injoignable).
+- [ ] Reste à faire : `composer.lock` est en `skip-worktree` (voir phase 2) : `symfony/rate-limiter` est déclaré dans `composer.json`, le verrou n'est pas versionné.
+- [ ] Reste à faire : `User::modeCheckin()` ouvre une session PHP native (voir phase 3).
 
 ## Phase 5 : déploiement fiable (2 à 3 jours)
 
