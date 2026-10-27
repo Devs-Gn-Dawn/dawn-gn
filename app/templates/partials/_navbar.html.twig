@@ -12,9 +12,11 @@
         {% for path, item in breadcrumb %}
           <li class="text-sm {% if not loop.last %}opacity-60{% endif %} pl-2 leading-normal {% if navRelative %}text-slate-700 {% else %} {{ character.getBreadCrumbTextColor() }} {% endif %} before:float-left before:pr-2 before:content-['/']" {% if loop.last %}aria-current="page"{% endif %}>
             {% if path != '#' and not loop.last %}
-              <a href="{{ path }}">{{ item|raw }}</a>
+              <a href="{{ path }}">{{ item is iterable ? item.label : item }}</a>
+            {% elseif item is iterable %}
+              {{ item.label }} <b>{{ item.strong }}</b>
             {% else %}
-              {{ item|raw }}
+              {{ item }}
             {% endif %}
           </li>
         {% endfor %}

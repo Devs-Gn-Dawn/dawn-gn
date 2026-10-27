@@ -56,4 +56,18 @@ class RichTextSanitizerTest extends KernelTestCase
         self::assertStringNotContainsString('<script>', $html);
         self::assertStringContainsString('&lt;script&gt;', $html);
     }
+
+    public function testNavbarBreadcrumbEscapesCharacterName(): void
+    {
+        $html = $this->render("{% include 'partials/_navbar.html.twig' with {navRelative: true, breadcrumb: breadcrumb} %}", [
+            'breadcrumb' => [
+                '/orga/characters' => 'Liste <i>des</i> personnages',
+                ['label' => 'Fiche personnage :', 'strong' => '<script>alert(1)</script>'],
+            ],
+        ]);
+
+        self::assertStringNotContainsString('<script>alert(1)</script>', $html);
+        self::assertStringContainsString('<b>&lt;script&gt;alert(1)&lt;/script&gt;</b>', $html);
+        self::assertStringNotContainsString('<i>des</i>', $html);
+    }
 }

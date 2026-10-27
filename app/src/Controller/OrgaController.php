@@ -234,7 +234,8 @@ class OrgaController extends AbstractController
             'factionChoices' => FactionType::getChoices(),
             'breadcrumb' => [
                 $this->generateUrl('app_orga_characters') => 'Liste des personnages',
-                'Fiche personnage : <b>' . $character->getName() . '</b>'
+                // Libellé + partie en gras fournis séparément : l'échappement est fait par le template
+                ['label' => 'Fiche personnage :', 'strong' => $character->getName()],
             ],
         ]);
     }
