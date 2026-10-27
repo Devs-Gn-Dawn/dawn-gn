@@ -1,0 +1,49 @@
+{# Jeton CSRF des requêtes qui modifient des données (voir App\EventSubscriber\ApiCsrfSubscriber). #}
+<meta name="csrf-token" content="{{ api_csrf_token() }}">
+<script>
+    (function () {
+        'use strict';
+
+        var SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS', 'TRACE'];
+
+        // Jeton courant (lu dans la balise meta)
+        window.apiCsrfToken = function () {
+            var meta = document.querySelector('meta[name="csrf-token"]');
+            return meta ? meta.getAttribute('content') : '';
+        };
+
+        // En-têtes à joindre à une requête JSON : { 'Content-Type': ..., 'X-CSRF-Token': ... }
+        window.apiHeaders = function (extra) {
+            return Object.assign({ 'X-CSRF-Token': window.apiCsrfToken() }, extra || {});
+        };
+
+        // Tous les fetch() de la page (JS inline, assets, modales SweetAlert) vers la même origine, avec une méthode
+        // qui modifie des données, reçoivent automatiquement l'en-tête X-CSRF-Token.
+        var nativeFetch = window.fetch;
+        window.fetch = function (input, init) {
+            init = init || {};
+            var isRequest = typeof Request !== 'undefined' && input instanceof Request;
+            var method = String(init.method || (isRequest ? input.method : 'GET')).toUpperCase();
+
+            if (SAFE_METHODS.indexOf(method) === -1) {
+                var url = isRequest ? input.url : String(input);
+                var sameOrigin = true;
+                try {
+                    sameOrigin = new URL(url, window.location.href).origin === window.location.origin;
+                } catch (e) {
+                    sameOrigin = true;
+                }
+
+                if (sameOrigin) {
+                    var headers = new Headers(init.headers || (isRequest ? input.headers : undefined));
+                    if (!headers.has('X-CSRF-Token')) {
+                        headers.set('X-CSRF-Token', window.apiCsrfToken());
+                    }
+                    init = Object.assign({}, init, { headers: headers });
+                }
+            }
+
+            return nativeFetch.call(this, input, init);
+        };
+    })();
+</script>

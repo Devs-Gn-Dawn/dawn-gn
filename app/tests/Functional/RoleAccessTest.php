@@ -156,7 +156,7 @@ class RoleAccessTest extends DatabaseWebTestCase
      */
     public function testAnonymousIsRedirectedToLogin(string $method, string $url): void
     {
-        $this->client->request($method, $this->url($url));
+        $this->request($method, $this->url($url));
 
         $this->assertRedirectsToLogin();
     }
@@ -167,7 +167,7 @@ class RoleAccessTest extends DatabaseWebTestCase
     public function testPlayerIsForbiddenOnAdminAndOrgaRoutes(string $method, string $url): void
     {
         $this->client->loginUser($this->createPlayer());
-        $this->client->request($method, $this->url($url));
+        $this->request($method, $this->url($url));
 
         self::assertResponseStatusCodeSame(403);
     }
@@ -178,7 +178,7 @@ class RoleAccessTest extends DatabaseWebTestCase
     public function testOrgaIsForbiddenOnAdminRoutes(string $method, string $url): void
     {
         $this->client->loginUser($this->createOrga());
-        $this->client->request($method, $this->url($url));
+        $this->request($method, $this->url($url));
 
         self::assertResponseStatusCodeSame(403);
     }
@@ -189,7 +189,7 @@ class RoleAccessTest extends DatabaseWebTestCase
     public function testOrgaCanReachOrgaRoutes(string $method, string $url): void
     {
         $this->client->loginUser($this->createOrga());
-        $this->client->request($method, $this->url($url));
+        $this->request($method, $this->url($url));
 
         $this->assertAuthorized();
     }
@@ -200,7 +200,7 @@ class RoleAccessTest extends DatabaseWebTestCase
     public function testAdminCanReachOrgaRoutes(string $method, string $url): void
     {
         $this->client->loginUser($this->createAdmin());
-        $this->client->request($method, $this->url($url));
+        $this->request($method, $this->url($url));
 
         $this->assertAuthorized();
     }
@@ -215,7 +215,7 @@ class RoleAccessTest extends DatabaseWebTestCase
     public function testAdminCanReachAdminRoutes(string $method, string $url): void
     {
         $this->client->loginUser($this->createAdmin());
-        $this->client->request($method, $this->url($url));
+        $this->request($method, $this->url($url));
 
         $this->assertAuthorized();
     }
@@ -225,7 +225,7 @@ class RoleAccessTest extends DatabaseWebTestCase
         $this->client->loginUser($this->createAdmin());
         // Le contexte d'identité contient des collections non rafraîchies : on repart d'un état propre.
         $this->em->clear();
-        $this->client->request('POST', '/api/user/'.$this->ids['u'].'/delete');
+        $this->request('POST', '/api/user/'.$this->ids['u'].'/delete');
 
         self::assertResponseIsSuccessful();
         self::assertNull($this->em->find(User::class, $this->ids['u']));

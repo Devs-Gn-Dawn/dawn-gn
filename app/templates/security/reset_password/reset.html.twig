@@ -34,6 +34,7 @@
                             {% endfor %}
 
                             <form method="post">
+                                <input type="hidden" name="_csrf_token" value="{{ api_csrf_token() }}">
                                 <div class="mb-4">
                                     <input type="password" name="plainPassword" id="plainPassword" class="text-sm focus:shadow-soft-primary-outline leading-5.6 ease-soft block w-full appearance-none rounded-lg border border-solid border-gray-300 bg-white bg-clip-padding py-2 px-3 font-normal text-gray-800 transition-all focus:border-fuchsia-300 focus:bg-white focus:text-gray-800 focus:outline-none focus:transition-shadow" placeholder="Nouveau mot de passe" required autofocus>
                                 </div>

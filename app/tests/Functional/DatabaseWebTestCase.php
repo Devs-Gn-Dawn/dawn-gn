@@ -140,18 +140,39 @@ abstract class DatabaseWebTestCase extends WebTestCase
     }
 
     /**
+     * Envoie une requête comme le fait le JS de l'application : en-tête `X-CSRF-Token` valide sur les méthodes
+     * qui modifient des données (le jeton est lu dans la balise meta d'une page publique, avec la session du client).
+     *
      * @param array<string, mixed>|null $json
+     * @param string|null|false         $csrf  null : jeton valide ; false : aucun en-tête ; chaîne : jeton imposé
      */
-    protected function request(string $method, string $uri, ?array $json = null): void
+    protected function request(string $method, string $uri, ?array $json = null, string|null|false $csrf = null): void
     {
+        $server = null === $json ? [] : ['CONTENT_TYPE' => 'application/json'];
+        if (!\in_array($method, ['GET', 'HEAD', 'OPTIONS'], true) && false !== $csrf) {
+            $server['HTTP_X_CSRF_TOKEN'] = $csrf ?? $this->fetchCsrfToken();
+        }
+
         $this->client->request(
             $method,
             $uri,
             [],
             [],
-            null === $json ? [] : ['CONTENT_TYPE' => 'application/json'],
+            $server,
             null === $json ? null : json_encode($json, JSON_THROW_ON_ERROR),
         );
+    }
+
+    /**
+     * Jeton CSRF « api » de la session courante du client, lu comme le JS le lit (balise meta).
+     */
+    protected function fetchCsrfToken(): string
+    {
+        $crawler = $this->client->request('GET', '/pages/about');
+        $token = $crawler->filter('meta[name="csrf-token"]')->attr('content');
+        self::assertNotEmpty($token, 'Balise meta csrf-token absente.');
+
+        return (string) $token;
     }
 
     protected function assertRedirectsToLogin(): void

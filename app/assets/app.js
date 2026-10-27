@@ -153,9 +153,9 @@ window.createModal = function (options) {
 
       return fetch(options.url, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: window.apiHeaders
+          ? window.apiHeaders({ "Content-Type": "application/json" })
+          : { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       })
         .then((response) =>
@@ -180,9 +180,9 @@ window.createModal = function (options) {
 window.toggleModeCheckin = function (checkbox) {
   fetch("/api/mode-checkin", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: window.apiHeaders
+      ? window.apiHeaders({ "Content-Type": "application/json" })
+      : { "Content-Type": "application/json" },
     body: JSON.stringify({ modeCheckin: checkbox.checked }),
   }).then(response => {
     if (!response.ok) {
