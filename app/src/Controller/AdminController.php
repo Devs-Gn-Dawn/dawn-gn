@@ -128,13 +128,23 @@ class AdminController extends AbstractController
         }
     }
 
-    #[Route('/api/user/{id}/delete', name: 'api_user_delete', methods: ['POST', 'DELETE'])]
+    /**
+     * Suppression d'un compte : les données liées (personnages et leurs possessions / compétences / assets,
+     * inscriptions, contacts d'urgence, allergies, notes, demandes de reset) partent via les cascades Doctrine
+     * déclarées sur les entités. Un admin ne peut pas supprimer son propre compte.
+     */
+    #[Route('/api/user/{id}/delete', name: 'api_user_delete', methods: ['DELETE'])]
     public function deleteUser(int $id): JsonResponse
     {
         $user = $this->entityManager->getRepository(User::class)->find($id);
 
         if (!$user) {
             return new JsonResponse(['success' => false, 'error' => 'Utilisateur non trouvé'], 404);
+        }
+
+        $currentUser = $this->getUser();
+        if ($currentUser instanceof User && $user->getId() === $currentUser->getId()) {
+            return new JsonResponse(['success' => false, 'error' => 'Vous ne pouvez pas supprimer votre propre compte.'], 403);
         }
 
         $this->entityManager->remove($user);

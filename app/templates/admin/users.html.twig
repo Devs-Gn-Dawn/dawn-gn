@@ -260,7 +260,7 @@ function deleteUser(userId) {
     confirmDelete("{{ path('api_user_delete', {'id': 'USER_ID'}) }}".replace('USER_ID', userId), {
         successTitle: "Utilisateur supprimé !",
         successMessage: "L'utilisateur a été supprimé avec succès."
-    });
+    }, 'DELETE');
 }
 </script>
 {% endblock %}

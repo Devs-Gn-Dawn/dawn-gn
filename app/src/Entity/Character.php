@@ -56,13 +56,13 @@ class Character
     #[ORM\JoinColumn(name: 'fk_user', referencedColumnName: 'id', nullable: false)]
     private ?User $user = null;
 
-    #[ORM\OneToMany(mappedBy: 'character', targetEntity: Possession::class, cascade: ['persist'])]
+    #[ORM\OneToMany(mappedBy: 'character', targetEntity: Possession::class, cascade: ['persist', 'remove'])]
     private Collection $possessions;
 
-    #[ORM\OneToMany(mappedBy: 'character', targetEntity: SkillLearned::class, cascade: ['persist'])]
+    #[ORM\OneToMany(mappedBy: 'character', targetEntity: SkillLearned::class, cascade: ['persist', 'remove'])]
     private Collection $skillsLearned;
 
-    #[ORM\OneToMany(mappedBy: 'character', targetEntity: CharacterAsset::class, cascade: ['persist'])]
+    #[ORM\OneToMany(mappedBy: 'character', targetEntity: CharacterAsset::class, cascade: ['persist', 'remove'])]
     private Collection $characterAssets;
 
     public function __construct()

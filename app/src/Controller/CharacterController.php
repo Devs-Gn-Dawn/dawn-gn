@@ -198,21 +198,7 @@ class CharacterController extends AbstractController
             }
         }
 
-        // Supprimer les possessions
-        foreach ($character->getPossessions() as $possession) {
-            $this->entityManager->remove($possession);
-        }
-
-        // Supprimer les compétences apprises
-        foreach ($character->getSkillsLearned() as $skillLearned) {
-            $this->entityManager->remove($skillLearned);
-        }
-
-        // Supprimer les assets
-        foreach ($character->getCharacterAssets() as $characterAsset) {
-            $this->entityManager->remove($characterAsset);
-        }
-
+        // Possessions, compétences apprises et assets partent avec le personnage (cascade remove Doctrine).
         // Supprimer le personnage
         $this->entityManager->remove($character);
         $this->entityManager->flush();

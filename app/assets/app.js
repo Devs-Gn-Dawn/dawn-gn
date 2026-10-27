@@ -96,7 +96,7 @@ window.showContactForm = function ($isGeneric = false, showEmailInput = false) {
 };
 
 // Fonction globale de confirmation de suppression
-window.confirmDelete = function (url, data = {}) {
+window.confirmDelete = function (url, data = {}, method = "POST") {
   createModal({
     title: "Êtes-vous sûr ?",
     html: "Cette action ne peut pas être annulée !",
@@ -105,6 +105,7 @@ window.confirmDelete = function (url, data = {}) {
     getData: () => data,
     validate: () => true,
     url: url,
+    method: method,
     successTitle: "Supprimé !",
     successMessage: "L'élément a été supprimé avec succès.",
   });
@@ -151,12 +152,14 @@ window.createModal = function (options) {
         return false;
       }
 
+      const method = options.method || "POST";
       return fetch(options.url, {
-        method: "POST",
+        method: method,
         headers: window.apiHeaders
           ? window.apiHeaders({ "Content-Type": "application/json" })
           : { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        // Pas de corps pour une suppression via DELETE
+        body: method === "DELETE" ? undefined : JSON.stringify(data),
       })
         .then((response) =>
           response.json().then((data) => {

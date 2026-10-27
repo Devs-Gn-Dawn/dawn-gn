@@ -148,4 +148,74 @@ class AdminUserManagementTest extends DatabaseWebTestCase
         self::assertResponseStatusCodeSame(400);
         self::assertTrue($this->findByEmail($admin->getEmail())->hasRole('ROLE_ADMIN'));
     }
+
+    // --- Suppression -----------------------------------------------------------------------------
+
+    public function testDeletionAcceptsDeleteOnly(): void
+    {
+        $this->client->loginUser($this->createAdmin());
+        $target = $this->createPlayer('cible@example.test');
+
+        foreach (['POST', 'GET', 'PUT'] as $method) {
+            $this->request($method, '/api/user/'.$target->getId().'/delete');
+            self::assertResponseStatusCodeSame(405, $method);
+        }
+        self::assertNotNull($this->findByEmail('cible@example.test'));
+    }
+
+    public function testAdminCannotDeleteItself(): void
+    {
+        $admin = $this->createAdmin();
+        $this->client->loginUser($admin);
+        $this->request('DELETE', '/api/user/'.$admin->getId().'/delete');
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertNotNull($this->findByEmail($admin->getEmail()));
+    }
+
+    public function testDeletingAnUnknownUserIs404(): void
+    {
+        $this->client->loginUser($this->createAdmin());
+        $this->request('DELETE', '/api/user/999999/delete');
+
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testDeletingAUserRemovesItsCharactersAndTheirRelatedData(): void
+    {
+        $this->client->loginUser($this->createAdmin());
+        $target = $this->createPlayer('cible@example.test');
+        $other = $this->createPlayer('autre@example.test');
+        $character = $this->createCharacter($target, 'À supprimer');
+        $untouched = $this->createCharacter($other, 'À conserver');
+        $gear = $this->createGear();
+        $skill = $this->createSkill();
+        $asset = $this->createAsset();
+        $this->giveGear($character, $gear);
+        $this->giveSkill($character, $skill);
+        $this->giveAsset($character, $asset);
+        $this->giveGear($untouched, $gear);
+        $this->giveSkill($untouched, $skill);
+        $this->giveAsset($untouched, $asset);
+        $targetId = $target->getId();
+        $characterId = $character->getId();
+        $untouchedId = $untouched->getId();
+        $this->em->clear();
+
+        $this->request('DELETE', '/api/user/'.$targetId.'/delete');
+
+        self::assertResponseIsSuccessful();
+        $this->em->clear();
+        self::assertNull($this->em->find(User::class, $targetId));
+        self::assertNull($this->em->find(Character::class, $characterId));
+        self::assertCount(0, $this->em->getRepository(Possession::class)->findBy(['character' => $characterId]));
+        self::assertCount(0, $this->em->getRepository(SkillLearned::class)->findBy(['character' => $characterId]));
+        self::assertCount(0, $this->em->getRepository(CharacterAsset::class)->findBy(['character' => $characterId]));
+
+        // Les données des autres joueurs et le catalogue ne sont pas touchés.
+        self::assertNotNull($this->em->find(Character::class, $untouchedId));
+        self::assertCount(1, $this->em->getRepository(Possession::class)->findBy(['character' => $untouchedId]));
+        self::assertCount(1, $this->em->getRepository(SkillLearned::class)->findBy(['character' => $untouchedId]));
+        self::assertCount(1, $this->em->getRepository(CharacterAsset::class)->findBy(['character' => $untouchedId]));
+    }
 }

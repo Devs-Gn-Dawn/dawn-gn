@@ -23,7 +23,6 @@ class RoleAccessTest extends DatabaseWebTestCase
         ['GET', '/admin/place-pj-faction-sync'],
         ['POST', '/api/user/create'],
         ['POST', '/api/user/{u}/update'],
-        ['POST', '/api/user/{u}/delete'],
         ['DELETE', '/api/user/{u}/delete'],
         ['POST', '/api/user/filter'],
         ['POST', '/api/send-invite'],
@@ -225,7 +224,7 @@ class RoleAccessTest extends DatabaseWebTestCase
         $this->client->loginUser($this->createAdmin());
         // Le contexte d'identité contient des collections non rafraîchies : on repart d'un état propre.
         $this->em->clear();
-        $this->request('POST', '/api/user/'.$this->ids['u'].'/delete');
+        $this->request('DELETE', '/api/user/'.$this->ids['u'].'/delete');
 
         self::assertResponseIsSuccessful();
         self::assertNull($this->em->find(User::class, $this->ids['u']));
