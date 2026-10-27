@@ -2,6 +2,13 @@
 framework:
   secret: "%env(APP_SECRET)%"
   http_method_override: false
+  # Proxies de confiance (reverse proxy / load balancer) : liste d'IP ou de CIDR séparés par des virgules,
+  # ou REMOTE_ADDR / PRIVATE_SUBNETS. VIDE PAR DÉFAUT : sans proxy déclaré, les en-têtes X-Forwarded-*
+  # sont ignorés et Request::getClientIp() renvoie l'IP réelle de la connexion (non falsifiable).
+  # À renseigner via la variable d'environnement TRUSTED_PROXIES uniquement si l'app est derrière un proxy.
+  # Utilisé notamment par le contrôle d'IP du webhook HelloAsso.
+  trusted_proxies: '%env(TRUSTED_PROXIES)%'
+  trusted_headers: ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-forwarded-port', 'x-forwarded-prefix']
   handle_all_throwables: true
   error_controller: App\Controller\ErrorController::show
   session:

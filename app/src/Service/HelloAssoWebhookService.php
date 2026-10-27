@@ -51,7 +51,8 @@ class HelloAssoWebhookService
         $data = $payload['data'] ?? null;
 
         if (!$eventType || !$data) {
-            $this->logger->warning('Webhook HelloAsso invalide', $payload);
+            // Ne jamais logger le payload complet (données personnelles) : uniquement sa structure
+            $this->logger->warning('Webhook HelloAsso invalide', ['payloadKeys' => array_keys($payload)]);
             return;
         }
 
@@ -105,6 +106,16 @@ class HelloAssoWebhookService
             'helloasso_ticket' => $ticketId
         ]);
 
+        // Idempotence intra-requête : le même billet présent deux fois dans un payload n'est créé qu'une fois
+        if (!$existingRegistrationByTicket) {
+            foreach ($registrationsCreated as $created) {
+                if ($created->getHelloassoTicket() === $ticketId) {
+                    $existingRegistrationByTicket = $created;
+                    break;
+                }
+            }
+        }
+
         if ($existingRegistrationByTicket) {
             $this->logger->info('Inscription déjà existante pour ce ticket', ['itemId' => $ticketId]);
             return null;
@@ -144,7 +155,6 @@ class HelloAssoWebhookService
             );
             $this->logger->warning('Utilisateur a déjà une inscription pour cet événement', [
                 'userId' => $user->getId(),
-                'email' => $email,
                 'event' => $eventType,
                 'existingRegistrationId' => $existingRegistrationByEvent->getId(),
                 'newItemId' => $ticketId
@@ -169,13 +179,13 @@ class HelloAssoWebhookService
         $payer = $payment['payer'] ?? [];
 
         if (empty($order)) {
-            $this->logger->warning('Données de commande incomplètes', $payment);
+            $this->logger->warning('Données de commande incomplètes', $this->describePayload($payment));
             return;
         }
 
         $orderId = $order['id'] ?? null;
         if (!$orderId) {
-            $this->logger->warning('Order ID manquant', $payment);
+            $this->logger->warning('Order ID manquant', $this->describePayload($payment));
             return;
         }
 
@@ -197,7 +207,7 @@ class HelloAssoWebhookService
 
             $itemId = $item['id'] ?? null;
             if (!$itemId) {
-                $this->logger->warning('Item ID manquant', ['item' => $item]);
+                $this->logger->warning('Item ID manquant', ['orderId' => $orderId, 'itemKeys' => array_keys($item)]);
                 continue;
             }
 
@@ -205,8 +215,9 @@ class HelloAssoWebhookService
             $itemEmail = $this->extractEmailFromCustomFields($customFields, $payer);
             if (!$itemEmail) {
                 $this->logger->warning('Email manquant pour l\'item', [
+                    'orderId' => $orderId,
                     'itemId' => $itemId,
-                    'item' => $item
+                    'itemType' => $itemType,
                 ]);
                 continue;
             }
@@ -216,7 +227,7 @@ class HelloAssoWebhookService
                 $this->logger->warning('Impossible de déterminer l\'événement', [
                     'orderId' => $orderId,
                     'itemId' => $itemId,
-                    'item' => $item
+                    'itemType' => $itemType,
                 ]);
                 continue;
             }
@@ -246,7 +257,7 @@ class HelloAssoWebhookService
         $items = $payment['items'] ?? $order['items'] ?? [];
 
         if (empty($items)) {
-            $this->logger->warning('Aucun item trouvé pour annulation', $payment);
+            $this->logger->warning('Aucun item trouvé pour annulation', $this->describePayload($payment));
             return;
         }
 
@@ -285,6 +296,25 @@ class HelloAssoWebhookService
         }
     }
 
+    /**
+     * Description d'un payload sans donnée personnelle (clés et identifiants techniques uniquement),
+     * pour les logs. Ne jamais passer un payload HelloAsso brut au logger.
+     *
+     * @param array<string, mixed> $payment
+     * @return array<string, mixed>
+     */
+    private function describePayload(array $payment): array
+    {
+        $order = \is_array($payment['order'] ?? null) ? $payment['order'] : [];
+
+        return [
+            'paymentId' => $payment['id'] ?? null,
+            'state' => $payment['state'] ?? null,
+            'orderId' => $order['id'] ?? null,
+            'keys' => array_keys($payment),
+        ];
+    }
+
     private function createUser(array $payer): User
     {
         $email = $payer['email'] ?? null;
@@ -312,7 +342,7 @@ class HelloAssoWebhookService
         $this->emailService->sendWebhookInviteEmail($user);
 
         $this->logger->info('Utilisateur créé via webhook HelloAsso', [
-            'email' => $email
+            'userId' => $user->getId()
         ]);
 
         return $user;

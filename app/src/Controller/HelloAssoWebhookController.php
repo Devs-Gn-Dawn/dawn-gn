@@ -29,13 +29,13 @@ class HelloAssoWebhookController extends AbstractController
 
         $payload = json_decode($rawBody, true);
 
-        if (!$payload) {
+        if (!\is_array($payload) || $payload === []) {
             return new Response('Invalid JSON', Response::HTTP_BAD_REQUEST);
         }
 
-        $eventType = $payload['eventType'] ?? null;
-        $data = $payload['data'] ?? [];
-        $state = $data['state'] ?? null;
+        $eventType = \is_string($payload['eventType'] ?? null) ? $payload['eventType'] : null;
+        $data = \is_array($payload['data'] ?? null) ? $payload['data'] : [];
+        $state = \is_string($data['state'] ?? null) ? $data['state'] : null;
         $payloadShape = $this->getPayloadShape($eventType, $data);
         $this->logger->info('Webhook HelloAsso reçu', [
             'ip' => $clientIp,
