@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Exception\UserFacingException;
 use App\Entity\Character;
+use App\Entity\User;
 use App\Entity\FactionType;
 use App\Entity\ClassType;
 use App\Repository\CharacterRepository;

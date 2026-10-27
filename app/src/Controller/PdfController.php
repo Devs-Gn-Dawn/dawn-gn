@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use FPDF;
 use App\Entity\Character;
+use App\Entity\User;
 use App\Entity\FactionType;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
