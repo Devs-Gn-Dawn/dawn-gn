@@ -21,6 +21,44 @@ framework:
     enabled: true
     scoped_clients: []
 
+  # Sanitizer HTML pour les contenus riches saisis via Quill (background des personnages).
+  # Liste blanche stricte : pas de class/style, pas de script, pas d'image.
+  html_sanitizer:
+    sanitizers:
+      app.rich_text:
+        allow_elements:
+          p: []
+          br: []
+          div: []
+          span: []
+          strong: []
+          b: []
+          em: []
+          i: []
+          u: []
+          s: []
+          strike: []
+          sub: []
+          sup: []
+          blockquote: []
+          pre: []
+          code: []
+          ol: []
+          ul: []
+          li: []
+          h1: []
+          h2: []
+          h3: []
+          h4: []
+          a: ['href']
+        allowed_link_schemes: ['http', 'https', 'mailto']
+        allow_relative_links: false
+        force_attributes:
+          a:
+            rel: 'noopener noreferrer'
+            target: '_blank'
+        max_input_length: 1000000
+
   # Note that the session will be started ONLY if you read or write from it.
   #esi: true
   #fragments: true

@@ -24,7 +24,8 @@ class CharacterService
     public function __construct(
         private EntityManagerInterface $entityManager,
         private SkillRepository $skillRepository,
-        private LoggerInterface $logger
+        private LoggerInterface $logger,
+        private RichTextSanitizer $richTextSanitizer
     ) {}
 
     /**
@@ -39,10 +40,12 @@ class CharacterService
 
         $character = new Character();
         $character->setUser($user);
-        $character->setName(htmlspecialchars($dto->getCharacterName(), ENT_QUOTES, 'UTF-8'));
+        // Le nom est stocké tel quel : l'échappement se fait à l'affichage (autoescape Twig).
+        $character->setName(trim((string) $dto->getCharacterName()));
         $character->setFaction($dto->getFaction());
         $character->setClass($dto->getClass());
-        $character->setBackground($dto->getBackground() ? htmlspecialchars($dto->getBackground(), ENT_QUOTES, 'UTF-8') : '');
+        // Le background est du HTML produit par l'éditeur Quill : on l'assainit à l'écriture.
+        $character->setBackground($this->richTextSanitizer->sanitize($dto->getBackground()));
         $character->setDescription('');
         $character->setNoteOrga('');
         $character->setXpSkill(20);

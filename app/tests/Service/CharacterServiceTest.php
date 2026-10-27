@@ -7,6 +7,9 @@ use App\Entity\CharacterType;
 use App\Entity\User;
 use App\Repository\SkillRepository;
 use App\Service\CharacterService;
+use App\Service\RichTextSanitizer;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ObjectRepository;
 use PHPUnit\Framework\TestCase;
@@ -18,7 +21,7 @@ class CharacterServiceTest extends TestCase
     {
         $em = $this->createMock(EntityManagerInterface::class);
         $skillRepository = $this->createMock(SkillRepository::class);
-        $service = new CharacterService($em, $skillRepository, $this->createMock(LoggerInterface::class));
+        $service = new CharacterService($em, $skillRepository, $this->createMock(LoggerInterface::class), new RichTextSanitizer(new HtmlSanitizer((new HtmlSanitizerConfig())->allowElement('p'))));
 
         $user = new User();
         $character = (new Character())
@@ -36,7 +39,7 @@ class CharacterServiceTest extends TestCase
     {
         $em = $this->createMock(EntityManagerInterface::class);
         $skillRepository = $this->createMock(SkillRepository::class);
-        $service = new CharacterService($em, $skillRepository, $this->createMock(LoggerInterface::class));
+        $service = new CharacterService($em, $skillRepository, $this->createMock(LoggerInterface::class), new RichTextSanitizer(new HtmlSanitizer((new HtmlSanitizerConfig())->allowElement('p'))));
 
         $user = new User();
         $character = (new Character())
@@ -61,7 +64,7 @@ class CharacterServiceTest extends TestCase
         $em->expects(self::once())->method('flush');
 
         $skillRepository = $this->createMock(SkillRepository::class);
-        $service = new CharacterService($em, $skillRepository, $this->createMock(LoggerInterface::class));
+        $service = new CharacterService($em, $skillRepository, $this->createMock(LoggerInterface::class), new RichTextSanitizer(new HtmlSanitizer((new HtmlSanitizerConfig())->allowElement('p'))));
 
         $user = new User();
         $character = (new Character())
@@ -86,7 +89,7 @@ class CharacterServiceTest extends TestCase
         $em->method('getRepository')->with(Character::class)->willReturn($characterRepository);
 
         $skillRepository = $this->createMock(SkillRepository::class);
-        $service = new CharacterService($em, $skillRepository, $this->createMock(LoggerInterface::class));
+        $service = new CharacterService($em, $skillRepository, $this->createMock(LoggerInterface::class), new RichTextSanitizer(new HtmlSanitizer((new HtmlSanitizerConfig())->allowElement('p'))));
 
         $user = new User();
         $character = (new Character())
@@ -107,7 +110,7 @@ class CharacterServiceTest extends TestCase
         $em->method('getRepository')->with(Character::class)->willReturn($characterRepository);
 
         $skillRepository = $this->createMock(SkillRepository::class);
-        $service = new CharacterService($em, $skillRepository, $this->createMock(LoggerInterface::class));
+        $service = new CharacterService($em, $skillRepository, $this->createMock(LoggerInterface::class), new RichTextSanitizer(new HtmlSanitizer((new HtmlSanitizerConfig())->allowElement('p'))));
 
         $owner = new User();
         $otherUser = new User();

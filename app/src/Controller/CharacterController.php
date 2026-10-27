@@ -24,6 +24,7 @@ use App\Entity\ValidationType;
 use App\DTO\CreateCharacterDTO;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use App\Service\CharacterService;
+use App\Service\RichTextSanitizer;
 
 #[Route('/characters')]
 #[IsGranted('ROLE_USER')]
@@ -33,7 +34,8 @@ class CharacterController extends AbstractController
     public function __construct(
         private EntityManagerInterface $entityManager,
         private CharacterService $characterService,
-        LoggerInterface $logger
+        LoggerInterface $logger,
+        private RichTextSanitizer $richTextSanitizer
     ) {
         $this->logger = $logger;
     }
@@ -266,9 +268,9 @@ class CharacterController extends AbstractController
             // Si la requête est en JSON
             if ($request->headers->get('Content-Type') === 'application/json') {
                 $data = json_decode($request->getContent(), true);
-                $background = $data['background'] ?? '';
+                $background = is_array($data) && is_string($data['background'] ?? null) ? $data['background'] : '';
 
-                $character->setBackground($background);
+                $character->setBackground($this->richTextSanitizer->sanitize($background));
                 $this->entityManager->flush();
 
                 return $this->json(['success' => true]);
@@ -276,7 +278,7 @@ class CharacterController extends AbstractController
 
             // Sinon, traitement du formulaire classique
             // $character->setDescription($request->request->get('description', ''));
-            $character->setBackground($request->request->get('background', ''));
+            $character->setBackground($this->richTextSanitizer->sanitize((string) $request->request->get('background', '')));
 
             $this->entityManager->flush();
 
