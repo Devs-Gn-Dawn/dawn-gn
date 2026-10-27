@@ -59,6 +59,19 @@ jobs:
       - name: Créer un .env vide
         run: touch .env
 
+      # Les gabarits Twig lisent `public/build/entrypoints.json` (Webpack Encore) : sans build,
+      # toute page rendue (y compris les pages d'erreur) lève une exception pendant les tests.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Construire les assets
+        run: |
+          npm ci
+          npm run build
+
       - name: Cache Composer
         uses: actions/cache@v4
         with:
@@ -106,10 +119,11 @@ jobs:
         continue-on-error: true
         run: vendor/bin/php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.dist.php
 
-  assets:
-    name: Assets (npm audit, build)
+  npm-audit:
+    name: Audit npm (informatif)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    continue-on-error: true
     defaults:
       run:
         working-directory: app
@@ -121,9 +135,6 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
-      - name: Build
-        run: npm run build
-      # Non bloquant : 3 avis hauts connus dans la chaîne de build de Webpack Encore 4.x (voir docs/ROADMAP.md).
-      - name: npm audit (non bloquant)
-        continue-on-error: true
+      # Non bloquant : avis connus dans la chaîne de build de Webpack Encore 4.x (voir docs/ROADMAP.md).
+      - name: npm audit
         run: npm audit --audit-level=high
