@@ -1,18 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getId\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/AccountController.php
-
-		-
-			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:isOrga\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/AccountController.php
-
-		-
 			message: '#^Parameter \#1 \$user of method App\\Entity\\Allergy\:\:setUser\(\) expects App\\Entity\\User\|null, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
 			identifier: argument.type
 			count: 1
@@ -31,20 +19,8 @@ parameters:
 			path: src/Controller/AccountController.php
 
 		-
-			message: '#^Parameter \#1 \$user of method App\\Entity\\Registration\:\:setUser\(\) expects App\\Entity\\User\|null, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Controller/AccountController.php
-
-		-
 			message: '#^Call to function is_array\(\) with array\<mixed\> will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
-			count: 1
-			path: src/Controller/AdminController.php
-
-		-
-			message: '#^Loose comparison using \=\= between 0 and 1 will always evaluate to false\.$#'
-			identifier: equal.alwaysFalse
 			count: 1
 			path: src/Controller/AdminController.php
 
@@ -139,12 +115,6 @@ parameters:
 			path: src/Controller/PdfController.php
 
 		-
-			message: '#^Instanceof between App\\Entity\\User and App\\Entity\\User will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: src/Controller/SecurityController.php
-
-		-
 			message: '#^Offset ''name'' does not exist on array\{possession\: mixed, cost\: mixed, quote\: '''', note\: mixed, noteOrga\: mixed, type\: ''possession'', locked\: mixed\}\.$#'
 			identifier: offsetAccess.notFound
 			count: 2
@@ -227,12 +197,6 @@ parameters:
 			identifier: parameterByRef.type
 			count: 1
 			path: src/Service/HelloAssoWebhookService.php
-
-		-
-			message: '#^Instanceof between App\\Entity\\User and App\\Entity\\User will always evaluate to true\.$#'
-			identifier: instanceof.alwaysTrue
-			count: 1
-			path: src/Service/UserService.php
 
 		-
 			message: '#^Using nullsafe method call on non\-nullable type App\\Entity\\Registration\. Use \-\> instead\.$#'
