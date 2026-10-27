@@ -8,7 +8,6 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use App\Entity\EmergencyContact;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use App\Entity\Allergy;
 use App\Entity\Note;
@@ -18,6 +17,13 @@ use App\Repository\RegistrationRepository;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use App\Entity\User;
 use App\Service\UserService;
+use App\DTO\Api\AllergyPayload;
+use App\DTO\Api\EmergencyContactPayload;
+use App\DTO\Api\LoginInfoPayload;
+use App\DTO\Api\NotePayload;
+use App\DTO\Api\ProfilePayload;
+use App\DTO\Api\RegistrationPayload;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 
 #[IsGranted('ROLE_USER')]
 class AccountController extends AbstractController
@@ -45,17 +51,11 @@ class AccountController extends AbstractController
     }
 
     #[Route('/account/emergency-contact/add', name: 'app_account_emergency_contact_add', methods: ['POST'])]
-    public function addEmergencyContact(Request $request, EntityManagerInterface $entityManager): JsonResponse
+    public function addEmergencyContact(#[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] EmergencyContactPayload $payload, EntityManagerInterface $entityManager): JsonResponse
     {
-        $data = json_decode($request->getContent(), true);
-
-        if (!isset($data['name']) || !isset($data['phone'])) {
-            return new JsonResponse(['error' => 'Données manquantes'], 400);
-        }
-
         $contact = new EmergencyContact();
-        $contact->setName($data['name']);
-        $contact->setPhone($data['phone']);
+        $contact->setName(trim((string) $payload->name));
+        $contact->setPhone(trim((string) $payload->phone));
         $contact->setUser($this->getUser());
 
         $entityManager->persist($contact);
@@ -69,21 +69,15 @@ class AccountController extends AbstractController
     }
 
     #[Route('/account/emergency-contact/{id}/edit', name: 'app_account_emergency_contact_edit', methods: ['POST'])]
-    public function editEmergencyContact(Request $request, EntityManagerInterface $entityManager, EmergencyContact $contact): JsonResponse
+    public function editEmergencyContact(#[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] EmergencyContactPayload $payload, EntityManagerInterface $entityManager, EmergencyContact $contact): JsonResponse
     {
         // Vérifier que le contact appartient bien à l'utilisateur connecté
         if ($contact->getUser() !== $this->getUser()) {
             return new JsonResponse(['error' => 'Contact non trouvé'], 404);
         }
 
-        $data = json_decode($request->getContent(), true);
-
-        if (!isset($data['name']) || !isset($data['phone'])) {
-            return new JsonResponse(['error' => 'Données manquantes'], 400);
-        }
-
-        $contact->setName($data['name']);
-        $contact->setPhone($data['phone']);
+        $contact->setName(trim((string) $payload->name));
+        $contact->setPhone(trim((string) $payload->phone));
 
         $entityManager->flush();
 
@@ -109,13 +103,12 @@ class AccountController extends AbstractController
     }
 
     #[Route('/api/allergy/add', name: 'app_account_allergy_add', methods: ['POST'])]
-    public function addAllergy(Request $request, EntityManagerInterface $entityManager): JsonResponse
+    public function addAllergy(#[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] AllergyPayload $payload, EntityManagerInterface $entityManager): JsonResponse
     {
-        $data = json_decode($request->getContent(), true);
         $user = $this->getUser();
 
         $allergy = new Allergy();
-        $allergy->setName($data['name']);
+        $allergy->setName(trim((string) $payload->name));
         $allergy->setUser($user);
 
         $entityManager->persist($allergy);
@@ -125,14 +118,13 @@ class AccountController extends AbstractController
     }
 
     #[Route('/api/allergy/{id}/edit', name: 'app_account_allergy_edit', methods: ['POST'])]
-    public function editAllergy(Request $request, Allergy $allergy, EntityManagerInterface $entityManager): JsonResponse
+    public function editAllergy(#[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] AllergyPayload $payload, Allergy $allergy, EntityManagerInterface $entityManager): JsonResponse
     {
         if ($allergy->getUser() !== $this->getUser()) {
             throw $this->createAccessDeniedException();
         }
 
-        $data = json_decode($request->getContent(), true);
-        $allergy->setName($data['name']);
+        $allergy->setName(trim((string) $payload->name));
 
         $entityManager->flush();
 
@@ -153,14 +145,13 @@ class AccountController extends AbstractController
     }
 
     #[Route('/api/note/add', name: 'app_account_note_add', methods: ['POST'])]
-    public function addNote(Request $request, EntityManagerInterface $entityManager): JsonResponse
+    public function addNote(#[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] NotePayload $payload, EntityManagerInterface $entityManager): JsonResponse
     {
-        $data = json_decode($request->getContent(), true);
         $user = $this->getUser();
 
         $note = new Note();
-        $note->setTitle($data['title']);
-        $note->setContent($data['content']);
+        $note->setTitle(trim((string) $payload->title));
+        $note->setContent((string) $payload->content);
         $note->setUser($user);
 
         $entityManager->persist($note);
@@ -170,15 +161,14 @@ class AccountController extends AbstractController
     }
 
     #[Route('/api/note/{id}/edit', name: 'app_account_note_edit', methods: ['POST'])]
-    public function editNote(Request $request, Note $note, EntityManagerInterface $entityManager): JsonResponse
+    public function editNote(#[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] NotePayload $payload, Note $note, EntityManagerInterface $entityManager): JsonResponse
     {
         if ($note->getUser() !== $this->getUser()) {
             throw $this->createAccessDeniedException();
         }
 
-        $data = json_decode($request->getContent(), true);
-        $note->setTitle($data['title']);
-        $note->setContent($data['content']);
+        $note->setTitle(trim((string) $payload->title));
+        $note->setContent((string) $payload->content);
 
         $entityManager->flush();
 
@@ -199,31 +189,27 @@ class AccountController extends AbstractController
     }
 
     #[Route('/account/registration/add', name: 'app_account_registration_add', methods: ['POST'])]
-    public function addRegistration(Request $request, EntityManagerInterface $entityManager): JsonResponse
+    public function addRegistration(#[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] RegistrationPayload $payload, EntityManagerInterface $entityManager): JsonResponse
     {
-        $data = json_decode($request->getContent(), true);
-
-        if (!$data || !isset($data['event']) || !isset($data['ticket'])) {
-            return new JsonResponse(['error' => 'Données invalides'], 400);
-        }
-
         try {
-            if ($this->getUser()->isOrga() && $this->getUser()->getId() != $data['userId']) {
-                $user = $entityManager->getRepository(User::class)->find($data['userId']);
+            $currentUser = $this->getUser();
+            /** @var User $currentUser */
+            $targetUserId = $payload->userIdOrNull();
+            // Seul un orga peut inscrire quelqu'un d'autre ; sinon c'est toujours le compte connecté.
+            if ($currentUser->isOrga() && null !== $targetUserId && $currentUser->getId() !== $targetUserId) {
+                $user = $entityManager->getRepository(User::class)->find($targetUserId);
+                if (!$user) {
+                    return new JsonResponse(['error' => 'Utilisateur non trouvé'], 404);
+                }
             } else {
-                $user = $this->getUser();
+                $user = $currentUser;
             }
-            // check if the event is valid
-            if (!in_array($data['event'], EventType::getChoices())) {
-                return new JsonResponse(['error' => 'Événement invalide'], 400);
-            }
-            // check if the ticket is valid
-            // TODO helloasso api
+            // TODO helloasso api : vérifier la validité du billet
 
             // check if the event is already registered
             $existingRegistration = $this->registrationRepository->findOneBy([
                 'user' => $user,
-                'event' => $data['event']
+                'event' => $payload->event
             ]);
 
             if ($existingRegistration) {
@@ -232,20 +218,20 @@ class AccountController extends AbstractController
 
             $registration = new Registration();
             $registration->setUser($user);
-            $registration->setEvent($data['event']);
-            $registration->setHelloassoTicket($data['ticket']);
+            $registration->setEvent((string) $payload->event);
+            $registration->setHelloassoTicket(trim((string) $payload->ticket));
 
             $entityManager->persist($registration);
             $entityManager->flush();
 
             return new JsonResponse(['success' => true]);
         } catch (\Exception $e) {
-            return new JsonResponse(['error' => 'Une erreur est survenue lors de la création de l\'inscription'], 500);
+            return $this->jsonError($e, 500, [], 'Une erreur est survenue lors de la création de l\'inscription');
         }
     }
 
     #[Route('/account/registration/{id}/edit', name: 'app_account_registration_edit', methods: ['POST'])]
-    public function editRegistration(Request $request, Registration $registration, EntityManagerInterface $entityManager): JsonResponse
+    public function editRegistration(#[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] RegistrationPayload $payload, Registration $registration, EntityManagerInterface $entityManager): JsonResponse
     {
         // Un joueur ne peut modifier que ses propres inscriptions ; les orgas peuvent modifier toutes les inscriptions.
         $currentUser = $this->getUser();
@@ -254,31 +240,24 @@ class AccountController extends AbstractController
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
 
-        $data = json_decode($request->getContent(), true);
-
-        if (!$data || !isset($data['event']) || !isset($data['ticket'])) {
-            return new JsonResponse(['error' => 'Données invalides'], 400);
-        }
-
         try {
-            $registration->setEvent($data['event']);
-            $registration->setHelloassoTicket($data['ticket']);
+            $registration->setEvent((string) $payload->event);
+            $registration->setHelloassoTicket(trim((string) $payload->ticket));
             $entityManager->flush();
 
             return new JsonResponse(['success' => true]);
         } catch (\Exception $e) {
-            return new JsonResponse(['error' => 'Une erreur est survenue lors de la modification de l\'inscription'], 500);
+            return $this->jsonError($e, 500, [], 'Une erreur est survenue lors de la modification de l\'inscription');
         }
     }
 
     #[Route('/account/profile/edit', name: 'app_account_profile_edit', methods: ['POST'])]
-    public function editProfile(Request $request): JsonResponse
+    public function editProfile(#[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] ProfilePayload $payload): JsonResponse
     {
         try {
-            $data = json_decode($request->getContent(), true);
             $user = $this->getUser();
             /** @var User $user */
-            $this->userService->updateProfile($user, $data);
+            $this->userService->updateProfile($user, $payload);
             return new JsonResponse(['message' => 'Profil modifié avec succès']);
         } catch (\Exception $e) {
             return $this->jsonError($e, 400);
@@ -286,13 +265,12 @@ class AccountController extends AbstractController
     }
 
     #[Route('/account/login/edit', name: 'app_account_login_edit', methods: ['POST'])]
-    public function editLoginInfo(Request $request, UserPasswordHasherInterface $passwordHasher): JsonResponse
+    public function editLoginInfo(#[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] LoginInfoPayload $payload, UserPasswordHasherInterface $passwordHasher): JsonResponse
     {
         try {
-            $data = json_decode($request->getContent(), true);
             $user = $this->getUser();
             /** @var User $user */
-            $this->userService->updateLoginInfo($user, $data, $passwordHasher);
+            $this->userService->updateLoginInfo($user, $payload, $passwordHasher);
             return new JsonResponse(['success' => true]);
         } catch (\Exception $e) {
             return $this->jsonError($e, 400);

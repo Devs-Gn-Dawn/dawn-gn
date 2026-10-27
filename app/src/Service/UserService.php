@@ -2,9 +2,12 @@
 
 namespace App\Service;
 
+use App\DTO\Api\CreateUserPayload;
+use App\DTO\Api\LoginInfoPayload;
+use App\DTO\Api\ProfilePayload;
+use App\DTO\Api\UserPayload;
 use App\Exception\UserFacingException;
 use App\Entity\User;
-use App\Entity\FactionType;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -17,42 +20,29 @@ class UserService
     /**
      * Met à jour le profil d'un utilisateur
      */
-    public function updateProfile(User $user, array $data): void
+    public function updateProfile(User $user, ProfilePayload $data): void
     {
-        if (!isset($data['name']) || !isset($data['firstname']) || !isset($data['phone']) || !isset($data['droitImage'])) {
-            throw new UserFacingException('Données manquantes');
-        }
-
-        $user->setName($data['name']);
-        $user->setFirstname($data['firstname']);
-        $user->setPhone($data['phone']);
-        $user->setDroitImage($data['droitImage']);
+        $user->setName(trim((string) $data->name));
+        $user->setFirstname(trim((string) $data->firstname));
+        $user->setPhone(trim((string) $data->phone));
+        $user->setDroitImage((bool) $data->droitImage);
 
         $this->entityManager->flush();
     }
 
     /**
-     * Met à jour les informations de connexion d'un utilisateur
+     * Met à jour les informations de connexion d'un utilisateur (email et/ou mot de passe).
+     * La validité du mot de passe (politique, confirmation) est vérifiée en amont par LoginInfoPayload.
      */
-    public function updateLoginInfo(User $user, array $data, UserPasswordHasherInterface $passwordHasher): void
+    public function updateLoginInfo(User $user, LoginInfoPayload $data, UserPasswordHasherInterface $passwordHasher): void
     {
-        if (!$user instanceof User) {
-            throw new UserFacingException('Utilisateur non trouvé');
+        if (null !== $data->email && '' !== $data->email && $data->email !== $user->getEmail()) {
+            $this->assertEmailAvailable($data->email, $user);
+            $user->setEmail($data->email);
         }
 
-        if (isset($data['email']) && $data['email'] !== $user->getEmail()) {
-            $existingUser = $this->entityManager->getRepository(User::class)->findOneBy(['email' => $data['email']]);
-            if ($existingUser) {
-                throw new UserFacingException('Cet email est déjà utilisé');
-            }
-            $user->setEmail($data['email']);
-        }
-
-        if (!empty($data['password'])) {
-            if ($data['password'] !== $data['password_confirm']) {
-                throw new UserFacingException('Les mots de passe ne correspondent pas');
-            }
-            $user->setPassword($passwordHasher->hashPassword($user, $data['password']));
+        if (null !== $data->password && '' !== $data->password) {
+            $user->setPassword($passwordHasher->hashPassword($user, $data->password));
         }
 
         $this->entityManager->flush();
@@ -61,24 +51,14 @@ class UserService
     /**
      * Crée un nouvel utilisateur
      */
-    public function createUser(array $data, UserPasswordHasherInterface $passwordHasher): User
+    public function createUser(CreateUserPayload $data, UserPasswordHasherInterface $passwordHasher): User
     {
-        if (!$data) {
-            throw new UserFacingException('Données invalides');
-        }
+        $this->assertEmailAvailable((string) $data->email);
 
         $user = new User();
-        $user->setName($data['name']);
-        $user->setFirstname($data['firstname']);
-        $user->setEmail($data['email']);
-        $user->setPhone($data['phone']);
-        $user->setRoles($data['roles']);
+        $this->hydrate($user, $data);
         $user->setSocial('');
-        $user->setFaction(empty($data['faction']) ? null : FactionType::from($data['faction']));
-
-        // Hashage du mot de passe
-        $hashedPassword = $passwordHasher->hashPassword($user, $data['password']);
-        $user->setPassword($hashedPassword);
+        $user->setPassword($passwordHasher->hashPassword($user, (string) $data->password));
 
         $this->entityManager->persist($user);
         $this->entityManager->flush();
@@ -89,20 +69,30 @@ class UserService
     /**
      * Met à jour un utilisateur
      */
-    public function updateUser(User $user, array $data): void
+    public function updateUser(User $user, UserPayload $data): void
     {
-        if (!$data) {
-            throw new UserFacingException('Données invalides');
-        }
-
-        $user->setName($data['name']);
-        $user->setFirstname($data['firstname']);
-        $user->setEmail($data['email']);
-        $user->setPhone($data['phone']);
-        $user->setRoles($data['roles']);
-        $user->setFaction(empty($data['faction']) ? null : FactionType::from($data['faction']));
+        $this->assertEmailAvailable((string) $data->email, $user);
+        $this->hydrate($user, $data);
 
         $this->entityManager->flush();
+    }
+
+    private function hydrate(User $user, UserPayload $data): void
+    {
+        $user->setName(trim((string) $data->name));
+        $user->setFirstname(trim((string) $data->firstname));
+        $user->setEmail((string) $data->email);
+        $user->setPhone($data->phoneOrEmpty());
+        $user->setRoles($data->normalizedRoles());
+        $user->setFaction($data->factionOrNull());
+    }
+
+    private function assertEmailAvailable(string $email, ?User $except = null): void
+    {
+        $existing = $this->entityManager->getRepository(User::class)->findOneBy(['email' => $email]);
+        if ($existing && $existing !== $except) {
+            throw new UserFacingException('Cet email est déjà utilisé');
+        }
     }
 
     /**

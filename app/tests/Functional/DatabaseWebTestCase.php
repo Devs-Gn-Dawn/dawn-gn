@@ -2,7 +2,15 @@
 
 namespace App\Tests\Functional;
 
+use App\Entity\Asset;
+use App\Entity\AssetType;
 use App\Entity\Character;
+use App\Entity\CharacterAsset;
+use App\Entity\Gear;
+use App\Entity\Possession;
+use App\Entity\RarityType;
+use App\Entity\Skill;
+use App\Entity\SkillLearned;
 use App\Entity\CharacterType;
 use App\Entity\ClassType;
 use App\Entity\RoleType;
@@ -129,6 +137,97 @@ abstract class DatabaseWebTestCase extends WebTestCase
         $this->em->flush();
 
         return $character;
+    }
+
+    protected function createGear(string $label = 'Pistolet'): Gear
+    {
+        $gear = (new Gear())->setLabel($label)->setBaseCost(2)->setDescription('d')->setShort('s')->setVisibility(true);
+        $this->em->persist($gear);
+        $this->em->flush();
+
+        return $gear;
+    }
+
+    protected function createSkill(string $label = 'Hacking'): Skill
+    {
+        $skill = (new Skill())->setLabel($label)->setBaseCost(3)->setShort('s')->setDescription('d')->setVisibility(true);
+        // Pas d'accesseur d'écriture : Doctrine enregistre un tableau vide comme NULL (colonne NOT NULL).
+        foreach (['required_classes' => ['Runners'], 'required_factions' => ['Nomads']] as $property => $value) {
+            (new \ReflectionProperty(Skill::class, $property))->setValue($skill, $value);
+        }
+        $this->em->persist($skill);
+        $this->em->flush();
+
+        return $skill;
+    }
+
+    protected function createAsset(string $label = 'Contact'): Asset
+    {
+        $asset = (new Asset())
+            ->setType(AssetType::OBJECT)
+            ->setIsCatalog(true)
+            ->setLabel($label)
+            ->setBaseCost(1)
+            ->setDescription('d')
+            ->setShort('s')
+            ->setQuote('q')
+            ->setRarity(RarityType::COMMUN)
+            ->setRequiredClasses(['Runners'])
+            ->setRequiredFactions(['Nomads'])
+            ->setVisibility(true);
+        $this->em->persist($asset);
+        $this->em->flush();
+
+        return $asset;
+    }
+
+    protected function giveGear(Character $character, Gear $gear): Possession
+    {
+        $possession = (new Possession())->setCharacter($character)->setGear($gear)->setCost(2)->setNote('')->setNoteOrga('')->setLocked(false);
+        $this->em->persist($possession);
+        $this->em->flush();
+
+        return $possession;
+    }
+
+    protected function giveSkill(Character $character, Skill $skill): SkillLearned
+    {
+        $learned = (new SkillLearned())->setCharacter($character)->setSkill($skill)->setCost(3)->setNote('')->setNoteOrga('')->setLocked(false);
+        $this->em->persist($learned);
+        $this->em->flush();
+
+        return $learned;
+    }
+
+    protected function giveAsset(Character $character, Asset $asset): CharacterAsset
+    {
+        $owned = (new CharacterAsset())->setCharacter($character)->setAsset($asset)->setCost(1)->setQuantity(1)->setNote('')->setNoteOrga('')->setLocked(false);
+        $this->em->persist($owned);
+        $this->em->flush();
+
+        return $owned;
+    }
+
+    /**
+     * Requête avec un corps brut et un Content-Type imposés (JSON cassé, mauvais type de contenu...), jeton CSRF valide.
+     */
+    protected function requestRaw(string $method, string $uri, string $body, ?string $contentType = 'application/json'): void
+    {
+        $server = ['HTTP_X_CSRF_TOKEN' => $this->fetchCsrfToken()];
+        if (null !== $contentType) {
+            $server['CONTENT_TYPE'] = $contentType;
+        }
+
+        $this->client->request($method, $uri, [], [], $server, $body);
+    }
+
+    /** @return array<string, mixed> */
+    protected function jsonResponse(): array
+    {
+        $data = json_decode((string) $this->client->getResponse()->getContent(), true);
+        self::assertIsArray($data, 'Réponse JSON attendue : '.$this->client->getResponse()->getContent());
+
+        return $data;
     }
 
     /** Recharge une entité depuis la base (après une requête du client). */

@@ -32,6 +32,13 @@ use App\DTO\CreateCharacterDTO;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use App\Service\CharacterService;
 use Psr\Log\LoggerInterface;
+use App\DTO\Api\AssetAddPayload;
+use App\DTO\Api\AssetEditPayload;
+use App\DTO\Api\CreateCharacterPayload;
+use App\DTO\Api\GearEditPayload;
+use App\DTO\Api\ModeCheckinPayload;
+use App\DTO\Api\SkillEditPayload;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 
 #[IsGranted(RoleType::ROLE_ORGA)]
 class OrgaController extends AbstractController
@@ -380,36 +387,22 @@ class OrgaController extends AbstractController
     }
 
     #[Route('/api/create_character', name: 'app_orga_character_create', methods: ['POST'])]
-    public function createCharacter(Request $request, ValidatorInterface $validator): JsonResponse
+    public function createCharacter(#[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] CreateCharacterPayload $payload): JsonResponse
     {
         try {
-            $data = json_decode($request->getContent(), true);
-            if (!$data) {
-                throw new UserFacingException('Données JSON invalides');
-            }
-
             $dto = new CreateCharacterDTO();
-            $dto->setCharacterName($data['character_name'] ?? '');
-            $dto->setFaction($data['faction'] ?? '');
-            $dto->setClassFromLabel($data['class'] ?? '');
-            $dto->setUserId((int)($data['userId'] ?? 0));
-            $dto->setBackground($data['background'] ?? null);
-
-            $errors = $validator->validate($dto);
-            if (count($errors) > 0) {
-                $errorMessages = [];
-                foreach ($errors as $error) {
-                    $errorMessages[] = $error->getMessage();
-                }
-                throw new UserFacingException(implode(', ', $errorMessages));
-            }
+            $dto->setCharacterName((string) $payload->character_name);
+            $dto->setFaction((string) $payload->faction);
+            $dto->setClass(ClassType::from((string) $payload->class));
+            $dto->setUserId((int) $payload->userIdOrNull());
+            $dto->setBackground($payload->background);
 
             $user = $this->entityManager->getRepository(User::class)->find($dto->getUserId());
             if (!$user) {
                 throw new UserFacingException('Utilisateur non trouvé');
             }
 
-            $character = $this->characterService->createCharacter($dto, $user, true);
+            $this->characterService->createCharacter($dto, $user, true);
 
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
@@ -433,11 +426,10 @@ class OrgaController extends AbstractController
     }
 
     #[Route('/api/character/{id}/asset/add', name: 'api_character_asset_add', methods: ['POST'])]
-    public function addAsset(Request $request, Character $character): JsonResponse
+    public function addAsset(#[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] AssetAddPayload $payload, Character $character): JsonResponse
     {
         try {
-            $data = json_decode($request->getContent(), true);
-            $this->characterService->addAsset($character, $data, true);
+            $this->characterService->addAsset($character, $payload->toServiceArray(), true);
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
             return $this->jsonError($e, 400);
@@ -445,18 +437,14 @@ class OrgaController extends AbstractController
     }
 
     #[Route('/api/character/{id}/skill/edit', name: 'api_character_skill_edit', methods: ['POST'])]
-    public function editSkill(Request $request, Character $character): JsonResponse
+    public function editSkill(#[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] SkillEditPayload $payload, Character $character): JsonResponse
     {
         try {
-            $data = json_decode($request->getContent(), true);
-            if (empty($data['skillId'])) {
-                return $this->json(['error' => 'Tous les champs sont obligatoires'], 400);
-            }
-            $skill = $this->entityManager->getRepository(Skill::class)->find($data['skillId']);
+            $skill = $this->entityManager->getRepository(Skill::class)->find((int) $payload->skillIdOrNull());
             if (!$skill) {
                 return $this->json(['error' => 'Compétence non trouvée'], 400);
             }
-            $this->characterService->editSkill($character, $skill, $data['cost'], $data['note'], $data['noteOrga']);
+            $this->characterService->editSkill($character, $skill, $payload->costValue(), (string) $payload->note, (string) $payload->noteOrga);
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
             return $this->jsonError($e, 400);
@@ -464,14 +452,10 @@ class OrgaController extends AbstractController
     }
 
     #[Route('/api/character/{id}/gear/edit', name: 'api_character_gear_edit', methods: ['POST'])]
-    public function editGear(Request $request, Character $character): JsonResponse
+    public function editGear(#[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] GearEditPayload $payload, Character $character): JsonResponse
     {
         try {
-            $data = json_decode($request->getContent(), true);
-            if (empty($data['possessionId'])) {
-                return $this->json(['error' => 'Tous les champs sont obligatoires'], 400);
-            }
-            $this->characterService->editGear($character, $data['possessionId'], $data['cost'], $data['note'], $data['noteOrga']);
+            $this->characterService->editGear($character, (int) $payload->possessionIdOrNull(), $payload->costValue(), (string) $payload->note, (string) $payload->noteOrga);
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
             return $this->jsonError($e, 400);
@@ -501,14 +485,10 @@ class OrgaController extends AbstractController
     }
 
     #[Route('/api/character/{id}/asset/edit', name: 'api_character_asset_edit', methods: ['POST'])]
-    public function editAsset(Request $request, Character $character): JsonResponse
+    public function editAsset(#[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] AssetEditPayload $payload, Character $character): JsonResponse
     {
         try {
-            $data = json_decode($request->getContent(), true);
-            if (empty($data['characterAssetId'])) {
-                return $this->json(['error' => 'Tous les champs sont obligatoires'], 400);
-            }
-            $this->characterService->editAsset($character, $data['characterAssetId'], $data);
+            $this->characterService->editAsset($character, (int) $payload->characterAssetIdOrNull(), $payload->toServiceArray());
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
             return $this->jsonError($e, 400);
@@ -516,17 +496,12 @@ class OrgaController extends AbstractController
     }
 
     #[Route('/api/mode-checkin', name: 'api_mode_checkin', methods: ['POST'])]
-    public function modeCheckin(Request $request): JsonResponse
+    public function modeCheckin(#[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] ModeCheckinPayload $payload): JsonResponse
     {
         try {
-            $data = json_decode($request->getContent(), true);
-            if (!isset($data['modeCheckin'])) {
-                throw new UserFacingException('Données manquantes');
-            }
-
             $user = $this->getUser();
             /** @var User $user */
-            $user->setModeCheckin((bool)$data['modeCheckin']);
+            $user->setModeCheckin((bool) $payload->modeCheckin);
             $this->entityManager->flush();
             return $this->json(['success' => true]);
         } catch (\Exception $e) {

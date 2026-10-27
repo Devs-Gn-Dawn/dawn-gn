@@ -27,6 +27,13 @@ use App\DTO\CreateCharacterDTO;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use App\Service\CharacterService;
 use App\Service\RichTextSanitizer;
+use App\DTO\Api\CharacterNamePayload;
+use App\DTO\Api\GearAddPayload;
+use App\DTO\Api\PossessionIdPayload;
+use App\DTO\Api\SkillAddPayload;
+use App\DTO\Api\SkillIdPayload;
+use App\DTO\Api\XpPayload;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 
 #[Route('/characters')]
 #[IsGranted('ROLE_USER')]
@@ -270,10 +277,17 @@ class CharacterController extends AbstractController
 
 
         if ($request->isMethod('POST')) {
-            // Si la requête est en JSON
-            if ($request->headers->get('Content-Type') === 'application/json') {
-                $data = json_decode($request->getContent(), true);
-                $background = is_array($data) && is_string($data['background'] ?? null) ? $data['background'] : '';
+            // Si la requête est en JSON (Content-Type application/json, avec ou sans charset)
+            if ('json' === $request->getContentTypeFormat()) {
+                try {
+                    $data = json_decode($request->getContent(), true, 8, JSON_THROW_ON_ERROR);
+                } catch (\JsonException) {
+                    return $this->json(['success' => false, 'error' => 'Requête invalide : le corps doit être un objet JSON valide.'], 400);
+                }
+                if (!is_array($data) || !is_string($data['background'] ?? null) || mb_strlen($data['background']) > 1000000) {
+                    return $this->json(['success' => false, 'error' => 'Le background est invalide ou dépasse 1 000 000 caractères.'], 400);
+                }
+                $background = $data['background'];
 
                 $character->setBackground($this->richTextSanitizer->sanitize($background));
                 $this->entityManager->flush();
@@ -316,20 +330,22 @@ class CharacterController extends AbstractController
     }
 
     #[Route('/api/character/{id}/skill/add', name: 'api_character_skill_add', methods: ['POST'])]
-    public function addSkillApi(Character $character, Request $request): JsonResponse
+    public function addSkillApi(Character $character, #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] SkillAddPayload $payload): JsonResponse
     {
-        $data = json_decode($request->getContent(), true);
-        $skill = $this->entityManager->getRepository(Skill::class)->find($data['skillId']);
-        $isOrga = $this->getUser()->isOrga();
-
         try {
             $this->characterService->checkCharacterAccess($character, $this->getUser());
+        $isOrga = $this->getUser()->isOrga();
+
+            $skill = $this->entityManager->getRepository(Skill::class)->find((int) $payload->skillIdOrNull());
+            if (!$skill) {
+                throw new UserFacingException('Compétence non trouvée.');
+            }
             $this->characterService->addSkill(
                 $character,
                 $skill,
-                $isOrga ? $data['skillCost'] ?? null : null,
-                $isOrga ? $data['skillNote'] ?? null : null,
-                $isOrga ? $data['skillNoteOrga'] ?? null : null,
+                $isOrga ? $payload->costOrNull() : null,
+                $isOrga ? $payload->skillNote : null,
+                $isOrga ? $payload->skillNoteOrga : null,
                 $isOrga
             );
         } catch (\Exception $e) {
@@ -340,17 +356,11 @@ class CharacterController extends AbstractController
     }
 
     #[Route('/api/character/{id}/skill/delete', name: 'api_character_skill_delete', methods: ['POST'])]
-    public function deleteSkillApi(Character $character, Request $request): JsonResponse
+    public function deleteSkillApi(Character $character, #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] SkillIdPayload $payload): JsonResponse
     {
-        $data = json_decode($request->getContent(), true);
-        $skillId = $data['skillId'] ?? null;
-
         try {
             $this->characterService->checkCharacterAccess($character, $this->getUser());
-            if (!$skillId) {
-                throw new UserFacingException('Paramètre skillId manquant');
-            }
-            $this->characterService->deleteSkill($character, $skillId, $this->getUser()->isOrga());
+            $this->characterService->deleteSkill($character, (int) $payload->skillIdOrNull(), $this->getUser()->isOrga());
         } catch (\Exception $e) {
             return $this->jsonError($e, 400);
         }
@@ -360,16 +370,11 @@ class CharacterController extends AbstractController
 
 
     #[Route('/api/character/{id}/skill/xp/remove', name: 'api_character_skill_xp_remove', methods: ['POST'])]
-    public function removeSkillXpApi(Character $character, Request $request): JsonResponse
+    public function removeSkillXpApi(Character $character, #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] XpPayload $payload): JsonResponse
     {
         try {
             $this->characterService->checkCharacterAccess($character, $this->getUser());
-            $data = json_decode($request->getContent(), true);
-            $xp = $data['xp'] ?? null;
-            if (!$xp || !is_numeric($xp) || $xp <= 0) {
-                throw new UserFacingException('Valeur d\'XP invalide');
-            }
-            $this->characterService->removeSkillXp($character, $xp);
+            $this->characterService->removeSkillXp($character, $payload->xp());
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
             return $this->jsonError($e, 400);
@@ -377,16 +382,11 @@ class CharacterController extends AbstractController
     }
 
     #[Route('/api/character/{id}/skill/xp/add', name: 'api_character_skill_xp_add', methods: ['POST'])]
-    public function addSkillXpApi(Character $character, Request $request): JsonResponse
+    public function addSkillXpApi(Character $character, #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] XpPayload $payload): JsonResponse
     {
         try {
             $this->characterService->checkCharacterAccess($character, $this->getUser());
-            $data = json_decode($request->getContent(), true);
-            $xp = $data['xp'] ?? null;
-            if (!$xp || !is_numeric($xp) || $xp <= 0) {
-                throw new UserFacingException('Valeur d\'XP invalide');
-            }
-            $this->characterService->addSkillXp($character, $xp);
+            $this->characterService->addSkillXp($character, $payload->xp());
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
             return $this->jsonError($e, 400);
@@ -394,17 +394,11 @@ class CharacterController extends AbstractController
     }
 
     #[Route('/api/character/{id}/gear/delete', name: 'api_character_gear_delete', methods: ['POST'])]
-    public function deleteGearApi(Character $character, Request $request): JsonResponse
+    public function deleteGearApi(Character $character, #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] PossessionIdPayload $payload): JsonResponse
     {
-        $data = json_decode($request->getContent(), true);
-        $possessionId = $data['possessionId'] ?? null;
-
         try {
             $this->characterService->checkCharacterAccess($character, $this->getUser());
-            if (!$possessionId) {
-                throw new UserFacingException('Aucun équipement sélectionné.');
-            }
-            $this->characterService->deleteGear($character, $possessionId, $this->getUser()->isOrga());
+            $this->characterService->deleteGear($character, (int) $payload->possessionIdOrNull(), $this->getUser()->isOrga());
         } catch (\Exception $e) {
             return $this->jsonError($e, 400);
         }
@@ -413,16 +407,11 @@ class CharacterController extends AbstractController
     }
 
     #[Route('/api/character/{id}/gear/xp/add', name: 'api_character_gear_xp_add', methods: ['POST'])]
-    public function addGearXpApi(Character $character, Request $request): JsonResponse
+    public function addGearXpApi(Character $character, #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] XpPayload $payload): JsonResponse
     {
         try {
             $this->characterService->checkCharacterAccess($character, $this->getUser());
-            $data = json_decode($request->getContent(), true);
-            $xp = $data['xp'] ?? null;
-            if (!$xp || !is_numeric($xp) || $xp <= 0) {
-                throw new UserFacingException('Valeur d\'XP invalide');
-            }
-            $this->characterService->addGearXp($character, $xp);
+            $this->characterService->addGearXp($character, $payload->xp());
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
             return $this->jsonError($e, 400);
@@ -430,16 +419,11 @@ class CharacterController extends AbstractController
     }
 
     #[Route('/api/character/{id}/gear/xp/remove', name: 'api_character_gear_xp_remove', methods: ['POST'])]
-    public function removeGearXpApi(Character $character, Request $request): JsonResponse
+    public function removeGearXpApi(Character $character, #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] XpPayload $payload): JsonResponse
     {
         try {
             $this->characterService->checkCharacterAccess($character, $this->getUser());
-            $data = json_decode($request->getContent(), true);
-            $xp = $data['xp'] ?? null;
-            if (!$xp || !is_numeric($xp) || $xp <= 0) {
-                throw new UserFacingException('Valeur d\'XP invalide');
-            }
-            $this->characterService->removeGearXp($character, $xp);
+            $this->characterService->removeGearXp($character, $payload->xp());
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
             return $this->jsonError($e, 400);
@@ -447,7 +431,7 @@ class CharacterController extends AbstractController
     }
 
     #[Route('/api/character/{id}/name/update', name: 'api_character_name_update', methods: ['POST'])]
-    public function updateNameApi(Character $character, Request $request): JsonResponse
+    public function updateNameApi(Character $character, #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] CharacterNamePayload $payload): JsonResponse
     {
         // Vérifier que le personnage n'est pas déjà validé
         try {
@@ -457,19 +441,12 @@ class CharacterController extends AbstractController
             return $this->jsonError($e, 400);
         }
 
-        $data = json_decode($request->getContent(), true);
-        $name = $data['name'] ?? null;
-
-        if (!$name || empty(trim($name))) {
-            return $this->json(['error' => 'Le nom ne peut pas être vide'], 400);
-        }
-
         try {
-            $character->setName(trim($name));
+            $character->setName(trim((string) $payload->name));
             $this->entityManager->flush();
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
-            return $this->json(['error' => 'Erreur lors de la mise à jour du nom'], 500);
+            return $this->jsonError($e, 500, [], 'Erreur lors de la mise à jour du nom');
         }
     }
 
@@ -490,26 +467,21 @@ class CharacterController extends AbstractController
     }
 
     #[Route('/api/character/{id}/gear/add', name: 'api_character_gear_add', methods: ['POST'])]
-    public function addGearApi(Character $character, Request $request): JsonResponse
+    public function addGearApi(Character $character, #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] GearAddPayload $payload): JsonResponse
     {
         $isOrga = $this->getUser()->isOrga();
         try {
             $this->characterService->checkCharacterAccess($character, $this->getUser());
-            $data = json_decode($request->getContent(), true);
-            $gearId = $data['gearId'] ?? null;
-            if (!$gearId) {
-                throw new UserFacingException('Aucun équipement sélectionné.');
-            }
-            $gear = $this->entityManager->getRepository(Gear::class)->find($gearId);
+            $gear = $this->entityManager->getRepository(Gear::class)->find((int) $payload->gearIdOrNull());
             if (!$gear) {
                 throw new UserFacingException('Équipement non trouvé.');
             }
             $this->characterService->addGear(
                 $character,
                 $gear,
-                $isOrga ? ($data['gearCost'] ?? null) : $gear->getBaseCost(),
-                $isOrga ? $data['gearNote'] ?? null : '',
-                $isOrga ? $data['gearNoteOrga'] ?? null : '',
+                $isOrga ? $payload->costOrNull() : $gear->getBaseCost(),
+                $isOrga ? $payload->gearNote : '',
+                $isOrga ? $payload->gearNoteOrga : '',
                 $isOrga
             );
             return $this->json(['success' => true]);

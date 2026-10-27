@@ -2,7 +2,12 @@
 
 namespace App\Controller;
 
+use App\DTO\Api\CreateUserPayload;
+use App\DTO\Api\SendInvitePayload;
+use App\DTO\Api\UserFilterPayload;
+use App\DTO\Api\UserPayload;
 use App\Entity\RoleType;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Request;
@@ -79,11 +84,12 @@ class AdminController extends AbstractController
     }
 
     #[Route('/api/user/create', name: 'api_user_create', methods: ['POST'])]
-    public function createUser(Request $request, UserPasswordHasherInterface $passwordHasher): JsonResponse
-    {
+    public function createUser(
+        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] CreateUserPayload $payload,
+        UserPasswordHasherInterface $passwordHasher
+    ): JsonResponse {
         try {
-            $data = json_decode($request->getContent(), true);
-            $this->userService->createUser($data, $passwordHasher);
+            $this->userService->createUser($payload, $passwordHasher);
             return new JsonResponse(['success' => true]);
         } catch (\Exception $e) {
             return $this->jsonError($e, 400, ['success' => false]);
@@ -91,18 +97,32 @@ class AdminController extends AbstractController
     }
 
     #[Route('/api/user/{id}/update', name: 'api_user_update', methods: ['POST'])]
-    public function updateUser(Request $request, int $id): JsonResponse
-    {
+    public function updateUser(
+        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] UserPayload $payload,
+        int $id
+    ): JsonResponse {
         $user = $this->entityManager->getRepository(User::class)->find($id);
 
         if (!$user) {
             return new JsonResponse(['success' => false, 'error' => 'Utilisateur non trouvé'], 404);
         }
 
+        // Un admin ne peut pas se retirer lui-même le rôle admin (il pourrait se verrouiller hors de l'administration).
+        $currentUser = $this->getUser();
+        if ($currentUser instanceof User && $user->getId() === $currentUser->getId() && !\in_array(RoleType::ROLE_ADMIN, $payload->normalizedRoles(), true)) {
+            return new JsonResponse(['success' => false, 'error' => 'Vous ne pouvez pas retirer votre propre rôle administrateur.'], 400);
+        }
+
         try {
-            $data = json_decode($request->getContent(), true);
-            $this->userService->updateUser($user, $data);
-            return new JsonResponse(['success' => true, 'data' => $data]);
+            $this->userService->updateUser($user, $payload);
+            return new JsonResponse(['success' => true, 'data' => [
+                'name' => $user->getName(),
+                'firstname' => $user->getFirstname(),
+                'email' => $user->getEmail(),
+                'phone' => $user->getPhone(),
+                'roles' => $user->getRoles(),
+                'faction' => $payload->faction,
+            ]]);
         } catch (\Exception $e) {
             return $this->jsonError($e, 400, ['success' => false]);
         }
@@ -124,10 +144,11 @@ class AdminController extends AbstractController
     }
 
     #[Route('/api/user/filter', name: 'api_user_filter', methods: ['POST'])]
-    public function filterUsers(Request $request): JsonResponse
-    {
-        $data = json_decode($request->getContent(), true);
-        $role = $data['role'] ?? null;
+    public function filterUsers(
+        Request $request,
+        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] UserFilterPayload $payload
+    ): JsonResponse {
+        $role = $payload->role ?: null;
 
         // Sauvegarder les filtres en session
         $request->getSession()->set('user_filter_role', $role);
@@ -439,11 +460,10 @@ class AdminController extends AbstractController
     }
 
     #[Route('/api/send-invite', name: 'api_send_invite', methods: ['POST'])]
-    public function sendInvite(Request $request): JsonResponse
-    {
-        $data = json_decode($request->getContent(), true);
-
-        if ($data['test'] ?? 0 == 1) {
+    public function sendInvite(
+        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] SendInvitePayload $payload
+    ): JsonResponse {
+        if ($payload->isTest()) {
             $user = $this->getUser();
             /** @var User $user */
             try {

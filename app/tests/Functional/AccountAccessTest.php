@@ -69,7 +69,7 @@ class AccountAccessTest extends DatabaseWebTestCase
         $id = $contact->getId();
 
         $this->client->loginUser($this->intruder);
-        $this->request('POST', "/account/emergency-contact/$id/edit", ['name' => 'Piraté', 'phone' => '0']);
+        $this->request('POST', "/account/emergency-contact/$id/edit", ['name' => 'Piraté', 'phone' => '0612345678']);
         self::assertResponseStatusCodeSame(404);
 
         $this->request('POST', "/account/emergency-contact/$id/delete");
