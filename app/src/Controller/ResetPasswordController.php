@@ -17,6 +17,8 @@ use SymfonyCasts\Bundle\ResetPassword\Exception\TooManyPasswordRequestsException
 use SymfonyCasts\Bundle\ResetPassword\ResetPasswordHelperInterface;
 use Psr\Log\LoggerInterface;
 use App\Service\EmailService;
+use App\Validator\StrongPassword;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 use SymfonyCasts\Bundle\ResetPassword\Model\ResetPasswordToken;
 
 #[Route('/reset-password')]
@@ -61,7 +63,7 @@ class ResetPasswordController extends AbstractController
     }
 
     #[Route('/reset/{token}', name: 'app_reset_password', methods: ['GET', 'POST'])]
-    public function reset(Request $request, UserPasswordHasherInterface $passwordHasher, ?string $token = null): Response
+    public function reset(Request $request, UserPasswordHasherInterface $passwordHasher, ValidatorInterface $validator, ?string $token = null): Response
     {
         if ($token) {
             $this->storeTokenInSession($token);
@@ -85,8 +87,11 @@ class ResetPasswordController extends AbstractController
         }
 
         if ($request->isMethod('POST')) {
-            $plainPassword = $request->request->get('plainPassword');
-            $confirmPassword = $request->request->get('confirmPassword');
+            $plainPassword = $request->request->all()['plainPassword'] ?? null;
+            $confirmPassword = $request->request->all()['confirmPassword'] ?? null;
+            if (!is_string($plainPassword) || !is_string($confirmPassword)) {
+                $plainPassword = $confirmPassword = null;
+            }
 
             if (empty($plainPassword) || empty($confirmPassword)) {
                 $this->addFlash('reset_password_error', 'Veuillez remplir tous les champs.');
@@ -98,8 +103,9 @@ class ResetPasswordController extends AbstractController
                 return $this->redirectToRoute('app_reset_password');
             }
 
-            if (strlen($plainPassword) < 6) {
-                $this->addFlash('reset_password_error', 'Le mot de passe doit contenir au moins 6 caractères.');
+            $passwordErrors = $validator->validate($plainPassword, new StrongPassword());
+            if (count($passwordErrors) > 0) {
+                $this->addFlash('reset_password_error', $passwordErrors[0]->getMessage());
                 return $this->redirectToRoute('app_reset_password');
             }
 

@@ -9,6 +9,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
+use App\Validator\StrongPassword;
 
 class RegistrationController extends AbstractController
 {
@@ -16,22 +18,28 @@ class RegistrationController extends AbstractController
     public function register(
         Request $request,
         UserPasswordHasherInterface $userPasswordHasher,
-        EntityManagerInterface $entityManager
+        EntityManagerInterface $entityManager,
+        ValidatorInterface $validator
     ): Response {
         $user = new User();
 
         if ($request->isMethod('POST')) {
 
-            $email = $request->request->get('email');
-            $password = $request->request->get('password');
-            $name = $request->request->get('name');
-            $firstname = $request->request->get('firstname');
+            // Valeurs non scalaires (ex. password[]=x) : traitées comme absentes
+            $email = $this->scalarInput($request, 'email');
+            $password = $this->scalarInput($request, 'password', false);
+            $name = $this->scalarInput($request, 'name');
+            $firstname = $this->scalarInput($request, 'firstname');
 
             // Vérification basique des données
-            if (empty($email) || empty($password) || empty($name) || empty($firstname)) {
+            if ('' === $email || '' === $password || '' === $name || '' === $firstname) {
                 $this->addFlash('error', 'Veuillez remplir tous les champs.');
-            } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 127) {
                 $this->addFlash('error', 'Veuillez entrer une adresse email valide.');
+            } elseif (mb_strlen($name) > 127 || mb_strlen($firstname) > 127) {
+                $this->addFlash('error', 'Le nom et le prénom ne peuvent pas dépasser 127 caractères.');
+            } elseif (count($passwordErrors = $validator->validate($password, new StrongPassword())) > 0) {
+                $this->addFlash('error', $passwordErrors[0]->getMessage());
             } elseif ($entityManager->getRepository(User::class)->findOneBy(['email' => $email])) {
                 $this->addFlash('error', 'Cette adresse email est déjà utilisée.');
             } else {
@@ -59,5 +67,12 @@ class RegistrationController extends AbstractController
         }
 
         return $this->render('registration/register.html.twig');
+    }
+
+    private function scalarInput(Request $request, string $key, bool $trim = true): string
+    {
+        $value = $request->request->all()[$key] ?? '';
+
+        return is_string($value) ? ($trim ? trim($value) : $value) : '';
     }
 }

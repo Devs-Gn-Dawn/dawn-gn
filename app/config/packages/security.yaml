@@ -26,6 +26,10 @@ security:
         success_handler: App\Security\FormLoginSuccessHandler
       logout:
         path: app_logout
+      # Anti brute-force : 5 tentatives / minute par (IP + identifiant), puis blocage temporaire
+      login_throttling:
+        max_attempts: 5
+        interval: '1 minute'
         target: app_login
       switch_user: ~
 
@@ -44,6 +48,10 @@ when@test:
   security:
     password_hashers:
       # By default, password hashers are resource intensive and take time. This is
+    firewalls:
+      main:
+        login_throttling:
+          storage_service: app.test.rate_limiter_storage
       # important to generate secure password hashes. In tests however, secure hashes
       # are not important, waste resources and increase test times. The following
       # reduces the work factor to the lowest possible values.
