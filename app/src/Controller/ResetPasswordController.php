@@ -55,12 +55,6 @@ class ResetPasswordController extends AbstractController
             return $this->redirectToRoute('app_forgot_password_request');
         }
 
-        $this->logger->info('Reset token in session:', [
-            'token' => $resetToken,
-            'expirationMessageKey' => $resetToken->getExpirationMessageKey(),
-            'expirationMessageData' => $resetToken->getExpirationMessageData(),
-        ]);
-
         return $this->render('security/reset_password/check_email.html.twig', [
             'resetToken' => $resetToken,
         ]);
@@ -155,11 +149,9 @@ class ResetPasswordController extends AbstractController
         try {
             $resetToken = $this->resetPasswordHelper->generateResetToken($user);
 
-            $this->logger->info('Reset token in session:', [
-                'token' => $resetToken,
-                'url' => $this->generateUrl('app_reset_password', ['token' => $resetToken->getToken()]),
-            ]);
-            
+            // Ne jamais journaliser le jeton ni l'URL de réinitialisation : ils donnent accès au compte.
+            $this->logger->info('Demande de réinitialisation de mot de passe', ['user_id' => $user->getId()]);
+
             $expiresAtDiffForHumans = $this->getExpiresAtDiffForHumans($resetToken);
             $this->emailService->sendPasswordResetEmail($user, $resetToken, $expiresAtDiffForHumans);
 
