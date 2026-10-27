@@ -93,7 +93,7 @@
         ? allOptions.filter((o) => o.isPlaceholder || normalize(o.text).includes(q))
         : allOptions;
 
-      select.innerHTML = '';
+      select.replaceChildren();
       for (const o of filtered) {
         const opt = document.createElement('option');
         opt.value = o.value;

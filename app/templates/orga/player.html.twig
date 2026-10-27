@@ -49,7 +49,7 @@
 
                         factionSelect.addEventListener('change', async function() {
                             const selectedFaction = this.value;
-                            classSelect.innerHTML = '<option value="">Choisir une classe</option>';
+                            classSelect.replaceChildren(new Option('Choisir une classe', ''));
                             
                             if (!selectedFaction) {
                                 classSelect.disabled = true;
@@ -122,11 +122,14 @@
 
             // Fonction pour afficher la note complète
             window.viewFullNote = function(title, content) {
-                // Convertir les retours à la ligne en <br>
-                const formattedContent = content.replace(/\n/g, '<br>');
+                // Échapper le HTML (contenu saisi par un utilisateur) puis convertir les retours à la ligne en <br>
+                const escapeNoteHtml = (value) => String(value ?? '')
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+                const formattedContent = escapeNoteHtml(content).replace(/\n/g, '<br>');
                 
                 Swal.fire({
-                    title: title,
+                    title: escapeNoteHtml(title),
                     html: `<div class="text-left break-words p-4 text-sm">${formattedContent}</div>`,
                     confirmButtonText: 'Fermer',
                     customClass: {
@@ -402,10 +405,10 @@
                     validate: (data) => data.name && data.firstname && data.phone,
                     url: '{{ path('app_account_profile_edit') }}',
                     didOpen: () => {
-                        document.getElementById('profile-name').value = '{{ user.name }}';
-                        document.getElementById('profile-firstname').value = '{{ user.firstname }}';
-                        document.getElementById('profile-phone').value = '{{ user.phone }}';
-                        {# document.getElementById('profile-social').value = '{{ user.social }}'; #}
+                        document.getElementById('profile-name').value = '{{ user.name|e('js') }}';
+                        document.getElementById('profile-firstname').value = '{{ user.firstname|e('js') }}';
+                        document.getElementById('profile-phone').value = '{{ user.phone|e('js') }}';
+                        {# document.getElementById('profile-social').value = '{{ user.social|e('js') }}'; #}
                         document.getElementById('droit-image').checked = {{ user.droitImage ? 'true' : 'false' }};
 
                         const droitImageContent = [
@@ -461,7 +464,7 @@
                     },
                     url: '{{ path('app_account_login_edit') }}',
                     didOpen: () => {
-                        document.getElementById('login-email').value = '{{ user.email }}';
+                        document.getElementById('login-email').value = '{{ user.email|e('js') }}';
                     },
                     successTitle: 'Informations modifiées !',
                     successMessage: 'Vos informations de connexion ont été modifiées avec succès.'
@@ -498,9 +501,9 @@
                     : <span class="font-extrabold text-slate-700">{% if user.lastRegistrationWithState(constant('App\\Entity\\EventType::STATUS_OPEN')) %}{{ user.lastRegistrationWithState(constant('App\\Entity\\EventType::STATUS_OPEN')).helloassoTicket }}{% else %}Non renseigné{% endif %}</span>
                     {% if user.lastRegistrationWithState(constant('App\\Entity\\EventType::STATUS_OPEN')) %}
                     {% set lastRegistration = user.lastRegistrationWithState(constant('App\\Entity\\EventType::STATUS_OPEN')) %}
-                    <a href="#" onclick="manageRegistration('{{ lastRegistration ? lastRegistration.id : '' }}',
-                    '{{ lastRegistration ? lastRegistration.helloassoTicket : '' }}',
-                    '{{ lastRegistration ? lastRegistration.event : '' }}')" data-target="tooltip_trigger" data-placement="top"><i class="ml-2 fa fa-pencil hover:scale-102 hover:text-slate-700"></i></a>
+                    <a href="#" onclick="manageRegistration('{{ (lastRegistration ? lastRegistration.id : '')|e('js') }}',
+                    '{{ (lastRegistration ? lastRegistration.helloassoTicket : '')|e('js') }}',
+                    '{{ (lastRegistration ? lastRegistration.event : '')|e('js') }}')" data-target="tooltip_trigger" data-placement="top"><i class="ml-2 fa fa-pencil hover:scale-102 hover:text-slate-700"></i></a>
                     <div data-target="tooltip" class="hidden px-2 py-1 text-center text-white bg-slate-700 rounded-lg text-sm" role="tooltip">
                         Editer le numéro du billet
                         <div class="invisible absolute h-2 w-2 bg-inherit before:visible before:absolute before:h-2 before:w-2 before:rotate-45 before:bg-inherit before:content-['']" data-popper-arrow></div>

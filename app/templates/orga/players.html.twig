@@ -92,23 +92,29 @@ $(document).ready(function() {
     });
 });
 
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+
 function showCharacterDetails(id, name, userName, userEmail, faction, characterClass, description, background) {
     createModal({
-        title: `Détails du personnage : ${name}`,
+        title: `Détails du personnage : ${escapeHtml(name)}`,
         html: `
             <div class="row">
                 <div class="col-md-6">
                     <h6>Informations générales</h6>
-                    <p><strong>Joueur :</strong> ${userName}</p>
-                    <p><strong>Email :</strong> ${userEmail}</p>
-                    <p><strong>Faction :</strong> ${faction}</p>
-                    <p><strong>Classe :</strong> ${characterClass}</p>
+                    <p><strong>Joueur :</strong> ${escapeHtml(userName)}</p>
+                    <p><strong>Email :</strong> ${escapeHtml(userEmail)}</p>
+                    <p><strong>Faction :</strong> ${escapeHtml(faction)}</p>
+                    <p><strong>Classe :</strong> ${escapeHtml(characterClass)}</p>
                 </div>
                 <div class="col-md-6">
                     <h6>Description</h6>
-                    <p>${description}</p>
+                    <p>${escapeHtml(description)}</p>
                     <h6>Background</h6>
-                    <p>${background}</p>
+                    <p>${escapeHtml(background)}</p>
                 </div>
             </div>
         `,

@@ -713,7 +713,7 @@
         if (!classSelect || !factionValue) {
             return Promise.resolve();
         }
-        classSelect.innerHTML = '';
+        classSelect.replaceChildren();
         return fetch('/characters/api/classes/' + encodeURIComponent(factionValue))
             .then(function (r) {
                 if (!r.ok) {
@@ -722,7 +722,7 @@
                 return r.json();
             })
             .then(function (data) {
-                classSelect.innerHTML = '';
+                classSelect.replaceChildren();
                 const labels = Object.keys(data).sort(function (a, b) { return a.localeCompare(b, 'fr'); });
                 labels.forEach(function (label) {
                     const val = data[label];
@@ -751,11 +751,20 @@
         const skills = data.skillsToRemove || [];
         cnt.textContent = String(data.removedCount != null ? data.removedCount : skills.length);
         costEl.textContent = String(data.totalCostRemoved != null ? data.totalCostRemoved : 0);
-        list.innerHTML = skills.length
-            ? skills.map(function (s) {
-                return '<li>' + escapeHtml(s.label || '') + ' — ' + (s.cost != null ? s.cost : '0') + ' PA</li>';
-            }).join('')
-            : '<li class="list-none pl-0 text-slate-600">Aucune compétence à retirer.</li>';
+        // Construction DOM (textContent) : aucune donnée n'est interprétée comme du HTML
+        list.replaceChildren();
+        if (skills.length) {
+            skills.forEach(function (s) {
+                const li = document.createElement('li');
+                li.textContent = (s.label || '') + ' — ' + (s.cost != null ? s.cost : '0') + ' PA';
+                list.appendChild(li);
+            });
+        } else {
+            const li = document.createElement('li');
+            li.className = 'list-none pl-0 text-slate-600';
+            li.textContent = 'Aucune compétence à retirer.';
+            list.appendChild(li);
+        }
         wrap.classList.remove('hidden');
     }
 

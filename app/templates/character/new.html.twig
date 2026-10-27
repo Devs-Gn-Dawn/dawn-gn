@@ -115,7 +115,7 @@
 
     factionSelect.addEventListener('change', async function() {
         const selectedFaction = this.value;
-        classSelect.innerHTML = '<option value="">Choisir une classe</option>';
+        classSelect.replaceChildren(new Option('Choisir une classe', ''));
         
         if (!selectedFaction) {
             classSelect.disabled = true;
