@@ -42,7 +42,7 @@ class CharacterController extends AbstractController
     public function index(CharacterRepository $characterRepository): Response
     {
         return $this->render('character/index.html.twig', [
-            'characters' => $characterRepository->findBy(['user' => $this->getUser()]),
+            'characters' => $characterRepository->findVisibleForUser($this->getUser()),
             'breadcrumb' => ['Liste des personnages'],
             'factions' => FactionType::getChoices(),
             'user' => $this->getUser(),
@@ -142,6 +142,11 @@ class CharacterController extends AbstractController
             throw $this->createAccessDeniedException('Vous n\'êtes pas autorisé à modifier ce personnage.');
         }
 
+        if ($character->getType() === CharacterType::ARCHIVED) {
+            $this->addFlash('error', 'Ce personnage est archivé et n\'est plus accessible.');
+            return $this->redirectToRoute('app_character_index');
+        }
+
         return $this->render('character/edit.html.twig', [
             'character' => $character,
             'navRelative' => false,
@@ -197,6 +202,30 @@ class CharacterController extends AbstractController
         // Supprimer le personnage
         $this->entityManager->remove($character);
         $this->entityManager->flush();
+
+        return $this->json(['success' => true]);
+    }
+
+    #[Route('/{id}/archive', name: 'character_archive', methods: ['POST'])]
+    public function archive(Character $character): JsonResponse
+    {
+        try {
+            $this->characterService->archiveMainCharacter($character, $this->getUser());
+        } catch (\Exception $e) {
+            return $this->json(['error' => $e->getMessage()], 400);
+        }
+
+        return $this->json(['success' => true]);
+    }
+
+    #[Route('/{id}/promote-main', name: 'character_promote_main', methods: ['POST'])]
+    public function promoteMain(Character $character): JsonResponse
+    {
+        try {
+            $this->characterService->promoteToMain($character, $this->getUser());
+        } catch (\Exception $e) {
+            return $this->json(['error' => $e->getMessage()], 400);
+        }
 
         return $this->json(['success' => true]);
     }
@@ -485,30 +514,37 @@ class CharacterController extends AbstractController
     #[Route('/{id}/set-type/{type}', name: 'character_set_type', methods: ['POST'])]
     public function setType(Character $character, string $type): JsonResponse
     {
-        // Vérifier que le personnage n'est pas déjà validé
         try {
             $this->characterService->checkCharacterAccess($character, $this->getUser());
-            $this->characterService->checkCharacterValidation($character);
             // Vérifier que le type est valide
             if (!in_array($type, ['main', 'secondary'])) {
                 throw new \Exception('Type de personnage invalide.');
             }
 
-            // Vérifier que l'utilisateur n'a pas déjà un personnage du type demandé
-            if ($type === 'main' && $this->getUser()->hasMainCharacter()) {
-                throw new \Exception('Vous avez déjà un personnage principal.');
-            }
+        } catch (\Exception $e) {
+            return $this->json(['error' => $e->getMessage()], 400);
+        }
 
-            if ($type === 'secondary' && $this->getUser()->hasSecondaryCharacter()) {
+        if ($type === 'main') {
+            try {
+                $this->characterService->promoteToMain($character, $this->getUser());
+            } catch (\Exception $e) {
+                return $this->json(['error' => $e->getMessage()], 400);
+            }
+            return $this->json(['success' => true]);
+        }
+
+        // Secondary: garder les règles actuelles de modification (validation, unicité)
+        try {
+            $this->characterService->checkCharacterValidation($character);
+            if ($this->getUser()->hasSecondaryCharacter()) {
                 throw new \Exception('Vous avez déjà un personnage secondaire.');
             }
         } catch (\Exception $e) {
             return $this->json(['error' => $e->getMessage()], 400);
         }
 
-
-        // Définir le type du personnage
-        $character->setType($type === 'main' ? CharacterType::MAIN : CharacterType::SECONDARY);
+        $character->setType(CharacterType::SECONDARY);
         $this->entityManager->flush();
 
         return $this->json(['success' => true]);

@@ -687,4 +687,36 @@ class CharacterService
             'unchanged' => false,
         ];
     }
+
+    public function archiveMainCharacter(Character $character, User $user): void
+    {
+        $this->checkCharacterAccess($character, $user);
+
+        if (!$character->isMain()) {
+            throw new \Exception('Seul un personnage principal peut être archivé.');
+        }
+
+        $character->setType(CharacterType::ARCHIVED);
+        $this->entityManager->flush();
+    }
+
+    public function promoteToMain(Character $character, User $user): void
+    {
+        $this->checkCharacterAccess($character, $user);
+
+        if (!($character->isSecondary() || $character->isDraft())) {
+            throw new \Exception('Seul un reroll ou un brouillon peut être promu en personnage principal.');
+        }
+
+        $existingMain = $this->entityManager->getRepository(Character::class)->findOneBy([
+            'user' => $user,
+            'type' => CharacterType::MAIN,
+        ]);
+        if ($existingMain) {
+            throw new \Exception('Vous avez déjà un personnage principal.');
+        }
+
+        $character->setType(CharacterType::MAIN);
+        $this->entityManager->flush();
+    }
 }

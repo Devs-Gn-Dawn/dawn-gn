@@ -210,9 +210,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getMainCharacter(): ?Character
     {
-        return $this->characters->filter(function (Character $character) {
+        $mainCharacter = $this->characters->filter(function (Character $character) {
             return $character->isMain();
         })->first();
+
+        return $mainCharacter ?: null;
     }
 
     public function hasSecondaryCharacter(): bool
@@ -224,9 +226,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getSecondaryCharacter(): ?Character
     {
-        return $this->characters->filter(function (Character $character) {
+        $secondaryCharacter = $this->characters->filter(function (Character $character) {
             return $character->isSecondary();
         })->first();
+
+        return $secondaryCharacter ?: null;
     }
 
     /**

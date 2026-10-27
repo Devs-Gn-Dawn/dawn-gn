@@ -128,7 +128,7 @@ CSV;
     public function testImportUsesEmailPayerWhenAdresseMailContactEmpty(): void
     {
         $csv = "Numéro de billet;Statut de la commande;Adresse Mail de Contact;Email payeur;Prénom participant;Nom participant;Tarif\n"
-            . "555;Validé;;payer@example.com;P;ayer;Place PNJ";
+            . "555;Validé;;payer@example.com;P;ayer;Place PJ";
 
         $this->registrationRepository->method('findOneBy')->willReturn(null);
         $this->webhookService->expects(self::once())
@@ -138,7 +138,7 @@ CSV;
                 'payer@example.com',
                 self::anything(),
                 self::anything(),
-                'Place PNJ',
+                'Place PJ',
                 'dawn39',
                 self::isType('array')
             )

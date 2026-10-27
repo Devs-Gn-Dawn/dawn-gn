@@ -68,6 +68,7 @@
                                             <th scope="col" class="px-4 py-3">Faction</th>
                                             <th scope="col" class="px-4 py-3 text-end">Personnes inscrites</th>
                                             <th scope="col" class="px-4 py-3 text-end">Principaux validés</th>
+                                            <th scope="col" class="px-4 py-3 text-end">Fiches à valider</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-slate-100">
@@ -81,6 +82,7 @@
                                                 </td>
                                                 <td class="px-4 py-3 text-end tabular-nums">{{ row.registered }}</td>
                                                 <td class="px-4 py-3 text-end tabular-nums">{{ row.validated_mains }}</td>
+                                                <td class="px-4 py-3 text-end tabular-nums">{{ row.pending_validations }}</td>
                                             </tr>
                                         {% endfor %}
                                     </tbody>
@@ -89,6 +91,7 @@
                                             <th scope="row" class="px-4 py-3 text-left font-semibold">Total</th>
                                             <td class="px-4 py-3 text-end tabular-nums">{{ orga_registered_distinct }}</td>
                                             <td class="px-4 py-3 text-end tabular-nums">{{ orga_validated_main_count }}</td>
+                                            <td class="px-4 py-3 text-end tabular-nums">{{ orga_pending_validation_total }}</td>
                                         </tr>
                                     </tfoot>
                                 </table>

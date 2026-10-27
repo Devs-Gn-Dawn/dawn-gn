@@ -43,8 +43,8 @@ enum EventType: string
         self::EVENTS[4] => self::STATUS_CLOSED,
         self::EVENTS[5] => self::STATUS_CLOSED,
         self::EVENTS[6] => self::STATUS_CLOSED,
-        self::EVENTS[7] => self::STATUS_OPEN,
-        self::EVENTS[8] => self::STATUS_HIDDEN,
+        self::EVENTS[7] => self::STATUS_CLOSED,
+        self::EVENTS[8] => self::STATUS_OPEN,
         self::EVENTS[9] => self::STATUS_HIDDEN,
         self::EVENTS[10] => self::STATUS_CLOSED,
     ];
@@ -108,6 +108,19 @@ enum EventType: string
         }
 
         return $open;
+    }
+
+    /**
+     * Valeurs (slugs) des opus ouverts.
+     *
+     * @return list<string>
+     */
+    public static function getOpenEventValues(): array
+    {
+        return array_map(
+            static fn (self $eventType): string => $eventType->value,
+            self::getOpenEventTypes()
+        );
     }
 
     /**

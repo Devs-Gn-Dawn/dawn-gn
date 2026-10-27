@@ -54,6 +54,9 @@ class OrgaController extends AbstractController
         $registeredDistinct = null;
         $validatedMainCount = null;
         $orgaFactionRows = [];
+        $pendingByFaction = $this->entityManager
+            ->getRepository(Character::class)
+            ->countPendingValidationByFaction();
         if ($openSlugs !== []) {
             $registrationRepo = $this->entityManager->getRepository(Registration::class);
             $characterRepo = $this->entityManager->getRepository(Character::class);
@@ -61,7 +64,7 @@ class OrgaController extends AbstractController
             $validatedMainCount = $characterRepo->countValidatedMainForUsersRegisteredToEvents($openSlugs);
             $byUserFaction = $registrationRepo->countDistinctUsersByEventSlugsGroupedByUserFaction($openSlugs);
             $byCharFaction = $characterRepo->countValidatedMainForUsersRegisteredToEventsGroupedByCharacterFaction($openSlugs);
-            $orgaFactionRows = $this->buildOrgaFactionBreakdownRows($byUserFaction, $byCharFaction);
+            $orgaFactionRows = $this->buildOrgaFactionBreakdownRows($byUserFaction, $byCharFaction, $pendingByFaction);
         }
 
         return $this->render('orga/index.html.twig', [
@@ -73,16 +76,18 @@ class OrgaController extends AbstractController
             'orga_registered_distinct' => $registeredDistinct,
             'orga_validated_main_count' => $validatedMainCount,
             'orga_faction_rows' => $orgaFactionRows,
+            'orga_pending_validation_total' => array_sum($pendingByFaction),
         ]);
     }
 
     /**
      * @param array<string, int> $registeredByUserFaction
      * @param array<string, int> $validatedByCharacterFaction
+     * @param array<string, int> $pendingByFaction Fiches en attente de validation, clé = `FactionType::value`
      *
-     * @return list<array{label: string, registered: int, validated_mains: int, hint?: string}>
+     * @return list<array{label: string, registered: int, validated_mains: int, pending_validations: int, hint?: string}>
      */
-    private function buildOrgaFactionBreakdownRows(array $registeredByUserFaction, array $validatedByCharacterFaction): array
+    private function buildOrgaFactionBreakdownRows(array $registeredByUserFaction, array $validatedByCharacterFaction, array $pendingByFaction = []): array
     {
         $rows = [];
         foreach (FactionType::cases() as $f) {
@@ -91,6 +96,7 @@ class OrgaController extends AbstractController
                 'label' => $f->getLabel(),
                 'registered' => $registeredByUserFaction[$v] ?? 0,
                 'validated_mains' => $validatedByCharacterFaction[$v] ?? 0,
+                'pending_validations' => $pendingByFaction[$v] ?? 0,
             ];
         }
 
@@ -102,6 +108,7 @@ class OrgaController extends AbstractController
                 'hint' => 'Inscrits : ni profil ni personnage principal avec faction reconnue. Principaux validés : fiche sans faction ou valeur inconnue.',
                 'registered' => $nullReg,
                 'validated_mains' => $otherVal,
+                'pending_validations' => 0,
             ];
         }
 
@@ -111,12 +118,18 @@ class OrgaController extends AbstractController
     #[Route('/orga/characters', name: 'app_orga_characters')]
     public function characters(Request $request): Response
     {
+        /** @var User|null $user */
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+
         $where = ['validationType' => ValidationType::EN_COURS];
         $characters = $this->entityManager->getRepository(Character::class)->findBy($where);
-        if ($this->getUser()->getFaction()) {
-            $characters = array_filter($characters, function (Character $character) {
-                return $character->getFaction() == $this->getUser()->getFaction()->value && $character->getUser()->getFaction() == null
-                    || $character->getUser()->getFaction() == $this->getUser()->getFaction();
+        if ($user->getFaction()) {
+            $characters = array_filter($characters, function (Character $character) use ($user) {
+                return $character->getFaction() == $user->getFaction()->value && $character->getUser()->getFaction() == null
+                    || $character->getUser()->getFaction() == $user->getFaction();
             });
         }
         return $this->render('orga/characters.html.twig', [

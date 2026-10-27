@@ -6,6 +6,7 @@ use App\Entity\Character;
 use App\Entity\CharacterType;
 use App\Entity\FactionType;
 use App\Entity\Registration;
+use App\Entity\User;
 use App\Entity\ValidationType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -88,6 +89,45 @@ class CharacterRepository extends ServiceEntityRepository
         }
 
         return $out;
+    }
+
+    /**
+     * @return Character[]
+     */
+    public function findVisibleForUser(User $user): array
+    {
+        return $this->createQueryBuilder('c')
+            ->andWhere('c.user = :user')
+            ->andWhere('c.type != :archivedType')
+            ->setParameter('user', $user)
+            ->setParameter('archivedType', CharacterType::ARCHIVED)
+            ->orderBy('c.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * @return array<string, int> Keyed by faction label (e.g. "Nomads")
+     */
+    public function countPendingValidationByFaction(): array
+    {
+        $rows = $this->createQueryBuilder('c')
+            ->select('COALESCE(u.faction, c.faction) AS faction')
+            ->addSelect('COUNT(c.id) AS cnt')
+            ->innerJoin('c.user', 'u')
+            ->andWhere('c.validationType = :enCours')
+            ->andWhere('COALESCE(u.faction, c.faction) IS NOT NULL')
+            ->groupBy('faction')
+            ->setParameter('enCours', ValidationType::EN_COURS)
+            ->getQuery()
+            ->getArrayResult();
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[(string) $row['faction']] = (int) $row['cnt'];
+        }
+
+        return $counts;
     }
 
     //    /**

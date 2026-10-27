@@ -252,6 +252,11 @@ class Character
         return $this->type === CharacterType::DRAFT;
     }
 
+    public function isArchived(): bool
+    {
+        return $this->type === CharacterType::ARCHIVED;
+    }
+
     public function getType(): CharacterType
     {
         return $this->type;

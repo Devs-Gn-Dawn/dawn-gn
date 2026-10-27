@@ -5,7 +5,4 @@ parameters:
   helloasso.form_event_mapping:
     "123456": "dawn37"
     "dawn-39": "dawn39"
-# Exemple de configuration du mapping formulaire → événement
-# helloasso.form_event_mapping:
-#     '123456': 'dawn39'  # ID formulaire HelloAsso → EventType
-#     '789012': 'dawn40'
+    "dawn-40": "dawn40"
