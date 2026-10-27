@@ -93,22 +93,27 @@ Branche `chore/phase4-api-hardening` (non poussée, à relire avant fusion).
 - [ ] Reste à faire : `composer.lock` est en `skip-worktree` (voir phase 2) : `symfony/rate-limiter` est déclaré dans `composer.json`, le verrou n'est pas versionné.
 - [ ] Reste à faire : `User::modeCheckin()` ouvre une session PHP native (voir phase 3).
 
-## Phase 5 : déploiement fiable par webhook sur o2switch (2 à 3 jours)
+## Phase 5 : déploiement fiable par webhook sur o2switch (3 à 4 jours)
 
-Plan détaillé : [`DEPLOIEMENT_WEBHOOK.md`](DEPLOIEMENT_WEBHOOK.md). Le service de déploiement vit dans un dépôt séparé `dawn-deploy`. Il remplace `production_deploy.sh` et `production_deploy_rollback.sh`.
+Plan détaillé : [`DEPLOIEMENT_WEBHOOK.md`](DEPLOIEMENT_WEBHOOK.md). Un **service unique** `dawn-deploy`, dans un dépôt séparé, déploie `dawn-gn` (Symfony) et `dawn-public` (site statique, dépôt `dawn-gn_public`) : le projet et la cible sont des paramètres du webhook (`{action, project, target, sha}`). Il remplace `production_deploy.sh`, `production_deploy_rollback.sh` et `deploy.sh`. Décisions : webhook `deploy.dawn-gn.com`, 10 sauvegardes et 30 jours au maximum, build des assets sur o2switch avec option `local` (asset de release GitHub), pas de page de maintenance, Damien seul déclencheur (un seul secret HMAC).
 
-- [ ] Répondre aux questions ouvertes (staging, domaine du webhook, rétention des sauvegardes) et vérifier la checklist o2switch (PHP 8.4 CLI et site, Composer, Node, rsync, mysqldump, `proc_open`, mémoire).
+- [ ] Répondre aux questions ouvertes (staging du site statique, noms des sous-domaines de staging, mode de production du site statique) et vérifier la checklist o2switch (PHP 8.4 CLI et site, Composer, Node, rsync, mysqldump, `proc_open`, mémoire, docroot du site statique).
 - [ ] Versionner `composer.lock` et `symfony.lock` à jour (retirer `skip-worktree` et la règle `*.lock` du `.gitignore`) pour un build reproductible.
-- [ ] Créer le dépôt `dawn-deploy` : `webhook.php` (HMAC SHA-256 avec horodatage anti-rejeu, liste blanche, limite de débit, réponse 202 et `status`), `pull-deploy.sh`, `install`, `config.example.env`, docs, aucun secret.
-- [ ] Pipeline `pull-deploy.sh` : verrou par cible, idempotence par SHA, tarball GitHub, `composer install --no-dev --optimize-autoloader`, `npm ci` et build Encore bloquant, `cache:clear` et `cache:warmup` en `APP_ENV=prod`.
-- [ ] Sauvegarde `mysqldump` avant migration (hors `/tmp`, `chmod 600`, rétention N), puis `doctrine:migrations:migrate --no-interaction`.
+- [ ] Créer le dépôt `dawn-deploy` : `webhook.php` (HMAC SHA-256 avec horodatage anti-rejeu, liste blanche projet/cible/action, limite de débit, réponse 202 et `status`), `pull-deploy.sh`, `trigger.sh`, `install`, `config.example.env`, modèles `projects.d/<project>.<target>.example.env`, docs, aucun secret.
+- [ ] Configuration par projet et par cible (`projects.d/`) : dépôt GitHub, chemin des releases et docroot, pipeline (`symfony` ou `static`), build, base (oui/non), health check, rétention.
+- [ ] Pipeline `symfony` : verrou par projet et cible, idempotence par SHA, tarball GitHub, `composer install --no-dev --optimize-autoloader`, `npm ci` et build Encore bloquant (ou artefact local), `cache:clear` et `cache:warmup` en `APP_ENV=prod`.
+- [ ] Sauvegarde `mysqldump` avant migration (hors `/tmp`, `chmod 600`, 10 sauvegardes et 30 jours maximum), puis `doctrine:migrations:migrate --no-interaction`.
 - [ ] Releases `releases/<sha>`, partagés (`var/`, `.env.local`), lien `current` basculé atomiquement, nettoyage des anciennes releases.
-- [ ] Health check (`/login` attendu 200) avec rollback automatique ; rollback manuel par repointage de `current` ; restauration de la base manuelle et documentée.
-- [ ] `make trigger-staging` et `make trigger-production` dans `dawn-gn` (SHA de `HEAD`, jeton dans `.env.deploy` gitignoré).
-- [ ] Installer et tester en staging : SHA invalide, rejeu, signature fausse, déploiement, échec du build, échec du health check, rollback, verrou.
-- [ ] Production : sauvegarde préalable de la base, migration `Version20261027160000`, `TRUSTED_PROXIES` défini, docroot sur `current/app/public`.
+- [ ] Pipeline `static` : tarball de la SHA, seulement les fichiers utiles (pas de `.git`, `server.js`, `scss/`…), `galleries/` et PDF conservés sur le serveur, `rsync --delete` ou lien, build optionnel (Astro plus tard), pas de base.
+- [ ] Option de build local : build du poste sur la SHA, asset de release GitHub, empreinte SHA-256 signée dans la requête, vérifiée par le serveur.
+- [ ] Health check (`/login` pour `dawn-gn`, `/` pour `dawn-public`) avec rollback automatique ; rollback manuel ; restauration de la base manuelle et documentée.
+- [ ] `make trigger-staging` et `make trigger-production` dans `dawn-gn` et dans `dawn-gn_public` (`PROJECT` en variable, secret dans `~/.config/dawn-deploy/env`, hors dépôts).
+- [ ] Créer le staging de `dawn-gn` (cPanel : sous-domaine, base MySQL de staging, `.env.local` de staging, protection HTTP et `noindex`, données anonymisées).
+- [ ] Décider et, si oui, créer le staging du site statique.
+- [ ] Créer `deploy.dawn-gn.com`, installer et tester en staging : projet/cible inconnus, SHA invalide, rejeu, signature fausse, déploiement, échec du build, build local, échec du health check, rollback, verrou, rétention des sauvegardes.
+- [ ] Production : sauvegarde préalable de la base, migration `Version20261027160000`, `TRUSTED_PROXIES` défini, docroot sur `current/app/public` ; premier déploiement de `dawn-public` après essai à blanc.
 - [ ] Purger les anciens journaux de production contenant des jetons de réinitialisation de mot de passe.
-- [ ] Retirer `production_deploy.sh` et `production_deploy_rollback.sh` après le premier déploiement de production réussi.
+- [ ] Retirer `production_deploy.sh`, `production_deploy_rollback.sh` et `deploy.sh` après les premiers déploiements de production réussis, et changer le mot de passe SSH qu'utilisait `deploy.sh`.
 - [ ] (Plus tard, hors o2switch mutualisé) Image Docker de production séparée, basée sur PHP 8.4 (sans Xdebug, sans Adminer ni MySQL exposés).
 
 ## Phase 6 : performance et architecture (3 à 5 jours)
