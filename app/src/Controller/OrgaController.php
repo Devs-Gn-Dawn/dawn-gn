@@ -31,6 +31,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 use App\DTO\CreateCharacterDTO;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use App\Service\CharacterService;
+use Psr\Log\LoggerInterface;
 
 #[IsGranted(RoleType::ROLE_ORGA)]
 class OrgaController extends AbstractController
@@ -42,7 +43,8 @@ class OrgaController extends AbstractController
     public function __construct(
         EntityManagerInterface $entityManager,
         private EmailService $emailService,
-        private CharacterService $characterService
+        private CharacterService $characterService,
+        private LoggerInterface $logger
     ) {
         $this->entityManager = $entityManager;
     }
@@ -524,13 +526,11 @@ class OrgaController extends AbstractController
 
             $user = $this->getUser();
             /** @var User $user */
-            error_log('modeCheckin data: ' . json_encode($data));
             $user->setModeCheckin((bool)$data['modeCheckin']);
-            error_log('modeCheckin user: ' . json_encode($user->modeCheckin()));
             $this->entityManager->flush();
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
-            error_log('modeCheckin error: ' . $e->getMessage());
+            $this->logger->error('Erreur lors du changement de mode check-in', ['exception' => $e]);
             return $this->jsonError($e, 400);
         }
     }
