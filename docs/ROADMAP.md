@@ -25,13 +25,19 @@ Suite à la faille PHP, la montée en PHP 8.4 est décidée. Elle passe avant le
 
 ## Phase 1 : correctifs de sécurité urgents (1 à 2 jours)
 
-- [ ] Retirer les `|raw` sur `character.name`, `character.background` et `user.fullName` (templates `orga/*`, `character/*`, `partials/_navbar`).
-- [ ] Corriger le breadcrumb d'`OrgaController::editCharacter` (plus de HTML concaténé).
-- [ ] Assainir `background` à l'écriture avec `symfony/html-sanitizer`.
-- [ ] Remplacer les `innerHTML` des JS inline par `textContent` ou un rendu sûr (7 occurrences).
-- [ ] Webhook HelloAsso : configurer `trusted_proxies`, vérifier montant et état via l'API HelloAsso, rendre le traitement idempotent, ne plus logger le payload complet.
-- [ ] Ne plus renvoyer `$e->getMessage()` dans les réponses JSON.
-- [ ] Tests de non-régression sur la XSS et sur le webhook.
+Branche `fix/phase1-security` (non poussée, à relire avant fusion).
+
+- [x] Retirer les `|raw` sur `character.name`, `character.background` et `user.fullName` (templates `orga/*`, `character/*`, `partials/_navbar`). Le background passe par le filtre `|sanitize_html`.
+- [x] Corriger le breadcrumb d'`OrgaController::editCharacter` (plus de HTML concaténé : libellé et nom fournis séparément, échappés par le template).
+- [x] Assainir `background` à l'écriture avec `symfony/html-sanitizer` (sanitizer `app.rich_text`, installé en `^7.4` car les 7.2.x ont des avis de sécurité), et à l'affichage pour les données déjà en base.
+- [x] Remplacer les `innerHTML` des JS inline par `textContent` ou un rendu sûr (restent seulement les lectures `quill.root.innerHTML`). Échappement aussi des données injectées dans les modales SweetAlert et dans les chaînes JS (`|e('js')`).
+- [x] Webhook HelloAsso : `trusted_proxies` configurable via `TRUSTED_PROXIES` (vide par défaut, documenté dans `.env.dist`), traitement idempotent par billet (y compris au sein d'un même payload), plus de payload complet ni d'e-mail dans les logs.
+- [ ] Webhook HelloAsso : vérifier montant et état du paiement via l'API HelloAsso (hors périmètre de cette branche, à faire).
+- [ ] Webhook HelloAsso : contrainte d'unicité en base sur `registration.helloasso_ticket` (migration à prévoir après nettoyage des éventuels doublons).
+- [ ] Renseigner `TRUSTED_PROXIES` dans le `.env` de production si l'application est derrière un reverse proxy (sinon le filtrage par IP du webhook rejette HelloAsso).
+- [x] Ne plus renvoyer `$e->getMessage()` dans les réponses JSON (`UserFacingException` + `JsonErrorResponseTrait`).
+- [x] Tests de non-régression sur la XSS et sur le webhook.
+- [ ] À exécuter au déploiement : `doctrine:migrations:migrate` (migration de données `Version20261027160000` qui décode les noms de personnages stockés encodés).
 
 ## Phase 2 : dépendances à jour (1 à 2 jours)
 
