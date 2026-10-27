@@ -4,8 +4,8 @@ services:
       context: .
       dockerfile: docker/php/Dockerfile
     ports:
-      - "8080:80"
-      - "9003:9003"  # Port pour Xdebug
+      - "18080:80"
+      - "19003:9003"  # Port pour Xdebug
     volumes:
       - ./app:/var/www/app
       - ./.env:/var/www/.env
@@ -38,7 +38,7 @@ services:
   db:
     image: mysql:8.0
     ports:
-      - "3306:3306"
+      - "13306:3306"
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
@@ -52,15 +52,15 @@ services:
   adminer:
     image: adminer
     ports:
-      - "8081:8080"
+      - "18081:8080"
     networks:
       - app-network
 
   mailhog:
     image: mailhog/mailhog
     ports:
-      - "1025:1025"  # Port SMTP
-      - "8025:8025"  # Port web interface
+      - "11025:1025"  # Port SMTP
+      - "18025:8025"  # Port web interface
     networks:
       - app-network
 
