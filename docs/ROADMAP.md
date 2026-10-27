@@ -93,14 +93,23 @@ Branche `chore/phase4-api-hardening` (non poussée, à relire avant fusion).
 - [ ] Reste à faire : `composer.lock` est en `skip-worktree` (voir phase 2) : `symfony/rate-limiter` est déclaré dans `composer.json`, le verrou n'est pas versionné.
 - [ ] Reste à faire : `User::modeCheckin()` ouvre une session PHP native (voir phase 3).
 
-## Phase 5 : déploiement fiable (2 à 3 jours)
+## Phase 5 : déploiement fiable par webhook sur o2switch (2 à 3 jours)
 
-- [ ] Réécrire `production_deploy.sh` : déploiement par release avec lien symbolique `current`, non interactif, `APP_ENV=prod`.
-- [ ] `composer install --no-dev`, `doctrine:migrations:migrate`, `cache:warmup` scriptés.
-- [ ] Sauvegarde de la base avant migration, stockée hors `/tmp`.
-- [ ] Échec bloquant si `npm run build` échoue.
-- [ ] Healthcheck après déploiement et rollback complet (fichiers, `vendor` et base).
-- [ ] Image Docker de production séparée, basée sur PHP 8.4 (sans Xdebug, sans Adminer ni MySQL exposés).
+Plan détaillé : [`DEPLOIEMENT_WEBHOOK.md`](DEPLOIEMENT_WEBHOOK.md). Le service de déploiement vit dans un dépôt séparé `dawn-deploy`. Il remplace `production_deploy.sh` et `production_deploy_rollback.sh`.
+
+- [ ] Répondre aux questions ouvertes (staging, domaine du webhook, rétention des sauvegardes) et vérifier la checklist o2switch (PHP 8.4 CLI et site, Composer, Node, rsync, mysqldump, `proc_open`, mémoire).
+- [ ] Versionner `composer.lock` et `symfony.lock` à jour (retirer `skip-worktree` et la règle `*.lock` du `.gitignore`) pour un build reproductible.
+- [ ] Créer le dépôt `dawn-deploy` : `webhook.php` (HMAC SHA-256 avec horodatage anti-rejeu, liste blanche, limite de débit, réponse 202 et `status`), `pull-deploy.sh`, `install`, `config.example.env`, docs, aucun secret.
+- [ ] Pipeline `pull-deploy.sh` : verrou par cible, idempotence par SHA, tarball GitHub, `composer install --no-dev --optimize-autoloader`, `npm ci` et build Encore bloquant, `cache:clear` et `cache:warmup` en `APP_ENV=prod`.
+- [ ] Sauvegarde `mysqldump` avant migration (hors `/tmp`, `chmod 600`, rétention N), puis `doctrine:migrations:migrate --no-interaction`.
+- [ ] Releases `releases/<sha>`, partagés (`var/`, `.env.local`), lien `current` basculé atomiquement, nettoyage des anciennes releases.
+- [ ] Health check (`/login` attendu 200) avec rollback automatique ; rollback manuel par repointage de `current` ; restauration de la base manuelle et documentée.
+- [ ] `make trigger-staging` et `make trigger-production` dans `dawn-gn` (SHA de `HEAD`, jeton dans `.env.deploy` gitignoré).
+- [ ] Installer et tester en staging : SHA invalide, rejeu, signature fausse, déploiement, échec du build, échec du health check, rollback, verrou.
+- [ ] Production : sauvegarde préalable de la base, migration `Version20261027160000`, `TRUSTED_PROXIES` défini, docroot sur `current/app/public`.
+- [ ] Purger les anciens journaux de production contenant des jetons de réinitialisation de mot de passe.
+- [ ] Retirer `production_deploy.sh` et `production_deploy_rollback.sh` après le premier déploiement de production réussi.
+- [ ] (Plus tard, hors o2switch mutualisé) Image Docker de production séparée, basée sur PHP 8.4 (sans Xdebug, sans Adminer ni MySQL exposés).
 
 ## Phase 6 : performance et architecture (3 à 5 jours)
 
