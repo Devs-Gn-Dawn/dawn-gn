@@ -251,6 +251,70 @@ class RoleAccessTest extends DatabaseWebTestCase
         self::assertContains($this->client->getResponse()->getStatusCode(), [403, 404]);
     }
 
+    // --- Hiérarchie des rôles : ROLE_ADMIN hérite de ROLE_ORGA, jamais l'inverse ---------------------
+
+    public function testAdminIsTreatedAsOrgaEverywhere(): void
+    {
+        $admin = $this->createUser('seul-admin@example.test', ['ROLE_ADMIN']);
+
+        self::assertTrue($admin->isOrga());
+        self::assertTrue($admin->isAdmin());
+        self::assertFalse($this->createOrga()->isAdmin());
+        self::assertFalse($this->createPlayer()->isOrga());
+    }
+
+    /**
+     * Une seule page par test : en test, User::modeCheckin() (menu latéral des staffs) ouvre une session PHP native
+     * qui invalide la session simulée du client pour les requêtes suivantes.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function pagesOpenToAdminsThroughTheHierarchy(): iterable
+    {
+        yield 'espace orga' => ['/orga'];
+        yield 'personnages orga' => ['/orga/characters'];
+        yield 'fiche orga d\'un personnage' => ['/orga/character/{c}/edit'];
+        yield 'mon compte' => ['/account'];
+    }
+
+    /**
+     * @dataProvider pagesOpenToAdminsThroughTheHierarchy
+     */
+    public function testAdminWithoutExplicitOrgaOrUserRoleReachesOrgaAndPlayerPages(string $url): void
+    {
+        $character = $this->createCharacter($this->createPlayer('joueur@example.test'), 'Perso du joueur');
+        $this->client->loginUser($this->createUser('seul-admin@example.test', ['ROLE_ADMIN']));
+        $this->client->request('GET', str_replace('{c}', (string) $character->getId(), $url));
+
+        $this->assertAuthorized($url);
+    }
+
+    public function testOrgaWithoutExplicitUserRoleStaysAUser(): void
+    {
+        $this->client->loginUser($this->createUser('seul-orga@example.test', ['ROLE_ORGA']));
+        $this->client->request('GET', '/account');
+
+        $this->assertAuthorized('/account');
+    }
+
+    public function testOrgaNeverInheritsAdminRights(): void
+    {
+        $this->client->loginUser($this->createUser('seul-orga@example.test', ['ROLE_ORGA']));
+
+        foreach (['/admin', '/admin/users', '/admin/send-invite'] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseStatusCodeSame(403, $url);
+        }
+    }
+
+    public function testPlayerWithoutOrgaRoleIsNotTreatedAsOrga(): void
+    {
+        $this->client->loginUser($this->createPlayer());
+        $this->client->request('GET', '/orga');
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
     /**
      * Accès autorisé : ni 401/403, ni redirection vers /login. Une page (GET) doit en plus se rendre
      * sans erreur serveur ; les actions POST appelées sans corps ne sont pas jugées sur leur statut métier.

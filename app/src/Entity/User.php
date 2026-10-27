@@ -413,9 +413,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->hasRole(RoleType::ROLE_ADMIN);
     }
 
+    /**
+     * Vrai pour un orga et pour un admin : même règle que `role_hierarchy` (ROLE_ADMIN hérite de ROLE_ORGA),
+     * pour que les contrôles faits en PHP soient cohérents avec `#[IsGranted]` / `is_granted()`.
+     */
     public function isOrga(): bool
     {
-        return $this->hasRole(RoleType::ROLE_ORGA);
+        return $this->hasRole(RoleType::ROLE_ORGA) || $this->hasRole(RoleType::ROLE_ADMIN);
     }
 
     public function getFaction(): ?FactionType
