@@ -164,7 +164,7 @@ class CharacterService
     public function editGear(Character $character, int $possessionId, int $cost, string $note, string $noteOrga): void
     {
         $possession = $this->entityManager->getRepository(Possession::class)->find($possessionId);
-        if (!$possession) {
+        if (!$possession || $possession->getCharacter() !== $character) {
             throw new UserFacingException('Équipement non trouvé');
         }
 
@@ -181,7 +181,7 @@ class CharacterService
     public function deleteGear(Character $character, int $possessionId, bool $isOrga = false): void
     {
         $possession = $this->entityManager->getRepository(Possession::class)->find($possessionId);
-        if (!$possession) {
+        if (!$possession || $possession->getCharacter() !== $character) {
             throw new UserFacingException('Équipement non trouvé');
         }
 
@@ -254,7 +254,7 @@ class CharacterService
         }
 
         $characterAsset = $this->entityManager->getRepository(CharacterAsset::class)->find($characterAssetId);
-        if (!$characterAsset) {
+        if (!$characterAsset || $characterAsset->getCharacter() !== $character) {
             throw new UserFacingException('Asset non trouvé');
         }
 

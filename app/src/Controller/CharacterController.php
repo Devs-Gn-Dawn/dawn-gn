@@ -297,7 +297,19 @@ class CharacterController extends AbstractController
     #[Route('/api/character/{id}/available-skills', name: 'api_character_available_skills', methods: ['GET'])]
     public function getAvailableSkills(Character $character): JsonResponse
     {
+        // Seul le propriétaire du personnage ou un orga peut lire le catalogue qui lui est proposé.
+        $currentUser = $this->getUser();
         try {
+            if (!$currentUser instanceof User) {
+                throw new UserFacingException('Accès refusé');
+            }
+            $this->characterService->checkCharacterAccess($character, $currentUser);
+        } catch (\Exception $e) {
+            return $this->jsonError($e, 403);
+        }
+
+        try {
+
             $skills = $this->entityManager->getRepository(Skill::class)->findAvailableSkillsForCharacter($character);
 
             if (!$skills) {
@@ -318,10 +330,10 @@ class CharacterController extends AbstractController
     #[Route('/api/character/{id}/skill/add', name: 'api_character_skill_add', methods: ['POST'])]
     public function addSkillApi(Character $character, #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] SkillAddPayload $payload): JsonResponse
     {
-        try {
-            $this->characterService->checkCharacterAccess($character, $this->getUser());
         $isOrga = $this->getUser()->isOrga();
 
+        try {
+            $this->characterService->checkCharacterAccess($character, $this->getUser());
             $skill = $this->entityManager->getRepository(Skill::class)->find((int) $payload->skillIdOrNull());
             if (!$skill) {
                 throw new UserFacingException('Compétence non trouvée.');
@@ -439,7 +451,19 @@ class CharacterController extends AbstractController
     #[Route('/api/character/{id}/available-gear', name: 'api_character_available_gear', methods: ['GET'])]
     public function getAvailableGear(Character $character): JsonResponse
     {
+        // Seul le propriétaire du personnage ou un orga peut lire le catalogue qui lui est proposé.
+        $currentUser = $this->getUser();
         try {
+            if (!$currentUser instanceof User) {
+                throw new UserFacingException('Accès refusé');
+            }
+            $this->characterService->checkCharacterAccess($character, $currentUser);
+        } catch (\Exception $e) {
+            return $this->jsonError($e, 403);
+        }
+
+        try {
+
             $gear = $this->entityManager->getRepository(Gear::class)->findBy(['visibility' => true]);
 
             if (!$gear) {
