@@ -41,10 +41,16 @@ Branche `fix/phase1-security` (non poussée, à relire avant fusion).
 
 ## Phase 2 : dépendances à jour (1 à 2 jours)
 
-- [ ] `composer update` pour `twig/twig` (>= 3.26), `symfony/cache`, `symfony/dom-crawler`, `symfony/expression-language`, `phpunit`.
-- [ ] `npm audit fix` (dont `sweetalert2`).
-- [ ] Figer la version de `composer` dans le Dockerfile (l'alignement sur PHP 8.4 est traité en phase 0 bis).
-- [ ] Vérifier que `composer audit` et `npm audit` ne remontent plus rien de haute gravité.
+Branche `chore/phase2-dependencies` (non poussée, à relire avant fusion).
+
+- [x] `composer update` : Symfony 7.2 passe en 7.4 LTS (7.4.17 à 7.4.21 selon les composants), car la branche 7.2 est en fin de vie et ne reçoit plus de correctifs : Composer bloque toute résolution en 7.2.*. `twig/twig` 3.20 vers 3.30, `phpunit` 9.6.22 vers 9.6.38, `doctrine/orm` 2.20.13 (reste en 2.x). `composer audit` : aucun avis de sécurité (39 avis avant).
+- [x] `npm audit fix` : 50 vulnérabilités avant, 10 après (dont `sweetalert2` à jour). `webpack` est figé en `~5.104.1`, car 5.105+ casse `copy-files-loader` de Webpack Encore 4.x. `npm run build` passe.
+- [x] Figer la version de `composer` dans le Dockerfile (`composer:2.10.3`).
+- [x] Dépréciation PHP 8.4 de `ResetPasswordController` (paramètre implicitement nullable).
+- [ ] Vérifier que `npm audit` ne remonte plus rien de haute gravité : restent 3 avis hauts, tous dans la chaîne de build de `@symfony/webpack-encore` 4.x (`serialize-javascript`, `webpack-dev-server`, `webpack-dev-middleware`). Ils demandent Encore 6, un changement majeur (conflits de peer dependencies avec webpack-cli 4), à traiter avec le choix du pipeline d'assets en phase 8. Ces paquets ne sont utilisés qu'au build ou en serveur de dev, jamais en production.
+- [ ] `quill` 2.0.3 (avis XSS sur l'export HTML) : aucune version corrigée n'est publiée. Le contenu est assaini côté serveur (phase 1) et le code n'utilise pas `getSemanticHTML`.
+- [ ] Gérer `composer.lock` et `symfony.lock` : ils sont en `skip-worktree` dans git (index tracké, modifications locales ignorées). Les versions installées ne sont donc pas versionnées. À décider : les commiter pour que la CI (phase 3) et le déploiement installent les mêmes versions.
+- [ ] Dépréciation restante : « Passing a boolean as exposeSecurityErrors » (`symfony/security-http` 7.3), émise par le noyau de Symfony pendant les tests du webhook, pas par le code de l'application. À revérifier à la prochaine mise à jour de Symfony.
 
 ## Phase 3 : CI et filet de tests (2 à 3 jours)
 
@@ -86,7 +92,7 @@ Branche `fix/phase1-security` (non poussée, à relire avant fusion).
 
 ## Phase 7 : montée de version (3 à 5 jours)
 
-- [ ] Passer Symfony 7.2 en 7.4 LTS (changelog des dépréciations, tests verts avant et après), en vérifiant la compatibilité PHP 8.4.
+- [x] Passer Symfony 7.2 en 7.4 LTS : fait en phase 2 (tests verts, `lint:container` et `lint:twig` OK, PHP 8.4). Reste à parcourir les dépréciations de 7.3 et 7.4 dans les logs.
 - [ ] Planifier `doctrine/orm` 3.x et `doctrine-bundle` 3.x, puis `phpunit` 10+, dans des branches séparées.
 
 ## Phase 8 : front et accessibilité (en continu)
