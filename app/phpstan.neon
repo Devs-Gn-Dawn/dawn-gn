@@ -1,0 +1,17 @@
+includes:
+    - vendor/phpstan/phpstan-symfony/extension.neon
+    - vendor/phpstan/phpstan-doctrine/extension.neon
+    - vendor/phpstan/phpstan-phpunit/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    # Niveau modéré : à relever progressivement (voir docs/ROADMAP.md).
+    level: 5
+    paths:
+        - src
+        - tests
+    symfony:
+        # Généré par `bin/console cache:warmup --env=test` (voir Makefile et CI).
+        containerXmlPath: var/cache/test/App_KernelTestDebugContainer.xml
+    doctrine:
+        objectManagerLoader: tests/object-manager.php

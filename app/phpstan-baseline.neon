@@ -1,0 +1,319 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getId\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/AccountController.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:isOrga\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/AccountController.php
+
+		-
+			message: '#^Parameter \#1 \$user of method App\\Entity\\Allergy\:\:setUser\(\) expects App\\Entity\\User\|null, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/AccountController.php
+
+		-
+			message: '#^Parameter \#1 \$user of method App\\Entity\\EmergencyContact\:\:setUser\(\) expects App\\Entity\\User\|null, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/AccountController.php
+
+		-
+			message: '#^Parameter \#1 \$user of method App\\Entity\\Note\:\:setUser\(\) expects App\\Entity\\User\|null, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/AccountController.php
+
+		-
+			message: '#^Parameter \#1 \$user of method App\\Entity\\Registration\:\:setUser\(\) expects App\\Entity\\User\|null, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/AccountController.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Controller/AdminController.php
+
+		-
+			message: '#^Loose comparison using \=\= between 0 and 1 will always evaluate to false\.$#'
+			identifier: equal.alwaysFalse
+			count: 1
+			path: src/Controller/AdminController.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:getId\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/CharacterController.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:hasSecondaryCharacter\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/CharacterController.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:isOrga\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: src/Controller/CharacterController.php
+
+		-
+			message: '#^Parameter \#1 \$user of method App\\Repository\\CharacterRepository\:\:findVisibleForUser\(\) expects App\\Entity\\User, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/CharacterController.php
+
+		-
+			message: '#^Parameter \#2 \$user of method App\\Service\\CharacterService\:\:archiveMainCharacter\(\) expects App\\Entity\\User, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/CharacterController.php
+
+		-
+			message: '#^Parameter \#2 \$user of method App\\Service\\CharacterService\:\:checkCharacterAccess\(\) expects App\\Entity\\User, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
+			identifier: argument.type
+			count: 13
+			path: src/Controller/CharacterController.php
+
+		-
+			message: '#^Parameter \#2 \$user of method App\\Service\\CharacterService\:\:createCharacter\(\) expects App\\Entity\\User, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/CharacterController.php
+
+		-
+			message: '#^Parameter \#2 \$user of method App\\Service\\CharacterService\:\:promoteToMain\(\) expects App\\Entity\\User, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Controller/CharacterController.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:isAdmin\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/HomeController.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Security\\Core\\User\\UserInterface\:\:isOrga\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/Controller/HomeController.php
+
+		-
+			message: '#^Parameter \#4 \$from of method App\\Service\\EmailService\:\:sendContactEmail\(\) expects App\\Entity\\User\|null, Symfony\\Component\\Security\\Core\\User\\UserInterface\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Controller/OrgaController.php
+
+		-
+			message: '#^Method App\\Controller\\PdfController\:\:mbMultiCell\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: src/Controller/PdfController.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: src/Controller/PdfController.php
+
+		-
+			message: '#^Property App\\Controller\\PdfController\:\:\$logger is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Controller/PdfController.php
+
+		-
+			message: '#^Property App\\Controller\\PdfController\:\:\$urlGenerator is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Controller/PdfController.php
+
+		-
+			message: '#^Instanceof between App\\Entity\\User and App\\Entity\\User will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Controller/SecurityController.php
+
+		-
+			message: '#^Offset ''name'' does not exist on array\{possession\: mixed, cost\: mixed, quote\: '''', note\: mixed, noteOrga\: mixed, type\: ''possession'', locked\: mixed\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 2
+			path: src/Entity/Character.php
+
+		-
+			message: '#^Method App\\Entity\\ClassType\:\:getRequiredFaction\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: src/Entity/ClassType.php
+
+		-
+			message: '#^Match arm comparison between ''dawn31'' and ''dawn31'' is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 1
+			path: src/Entity/EventType.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: src/Entity/User.php
+
+		-
+			message: '#^Call to function in_array\(\) with arguments ''Nomads''\|''Néo\-cuba''\|''Rodoir''\|''Tech\\''ers'', array\{''Nomads'', ''Tech\\''ers'', ''Rodoir'', ''Néo\-cuba''\} and true will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Repository/RegistrationRepository.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: src/Repository/RegistrationRepository.php
+
+		-
+			message: '#^Property App\\Repository\\SkillRepository\:\:\$logger is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/Repository/SkillRepository.php
+
+		-
+			message: '#^Call to function is_numeric\(\) with int will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 4
+			path: src/Service/CharacterService.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: src/Service/CharacterService.php
+
+		-
+			message: '#^Instanceof between App\\Entity\\SkillLearned and App\\Entity\\SkillLearned will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Service/CharacterService.php
+
+		-
+			message: '#^Left side of \|\| is always false\.$#'
+			identifier: booleanOr.leftAlwaysFalse
+			count: 1
+			path: src/Service/CharacterService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between non\-empty\-array\<string, string\|null\> and false will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: src/Service/HelloAssoCsvImportService.php
+
+		-
+			message: '#^Variable \$lines in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: src/Service/HelloAssoCsvImportService.php
+
+		-
+			message: '#^Parameter &\$registrationsCreated by\-ref type of method App\\Service\\HelloAssoWebhookService\:\:processOneRegistration\(\) expects array\<string, mixed\>, array\<int\|string, mixed\> given\.$#'
+			identifier: parameterByRef.type
+			count: 1
+			path: src/Service/HelloAssoWebhookService.php
+
+		-
+			message: '#^Instanceof between App\\Entity\\User and App\\Entity\\User will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Service/UserService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type App\\Entity\\Registration\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: tests/Functional/AccountAccessTest.php
+
+		-
+			message: '#^Property App\\Tests\\Functional\\DatabaseWebTestCase\:\:\$em \(Doctrine\\ORM\\EntityManagerInterface\) does not accept Doctrine\\Persistence\\ObjectManager\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: tests/Functional/DatabaseWebTestCase.php
+
+		-
+			message: '#^Call to an undefined method App\\Repository\\RegistrationRepository\:\:expects\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Service/HelloAssoCsvImportServiceTest.php
+
+		-
+			message: '#^Call to an undefined method App\\Repository\\RegistrationRepository\:\:method\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: tests/Service/HelloAssoCsvImportServiceTest.php
+
+		-
+			message: '#^Call to an undefined method App\\Service\\HelloAssoWebhookService\:\:expects\(\)\.$#'
+			identifier: method.notFound
+			count: 6
+			path: tests/Service/HelloAssoCsvImportServiceTest.php
+
+		-
+			message: '#^Call to an undefined method Doctrine\\ORM\\EntityManagerInterface\:\:expects\(\)\.$#'
+			identifier: method.notFound
+			count: 6
+			path: tests/Service/HelloAssoCsvImportServiceTest.php
+
+		-
+			message: '#^Call to an undefined method App\\Repository\\RegistrationRepository\:\:method\(\)\.$#'
+			identifier: method.notFound
+			count: 11
+			path: tests/Service/HelloAssoWebhookServiceTest.php
+
+		-
+			message: '#^Call to an undefined method App\\Repository\\UserRepository\:\:method\(\)\.$#'
+			identifier: method.notFound
+			count: 8
+			path: tests/Service/HelloAssoWebhookServiceTest.php
+
+		-
+			message: '#^Call to an undefined method App\\Service\\EmailService\:\:expects\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: tests/Service/HelloAssoWebhookServiceTest.php
+
+		-
+			message: '#^Call to an undefined method App\\Service\\EmailService\:\:method\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: tests/Service/HelloAssoWebhookServiceTest.php
+
+		-
+			message: '#^Call to an undefined method Doctrine\\ORM\\EntityManagerInterface\:\:expects\(\)\.$#'
+			identifier: method.notFound
+			count: 13
+			path: tests/Service/HelloAssoWebhookServiceTest.php
+
+		-
+			message: '#^Call to an undefined method Doctrine\\ORM\\EntityManagerInterface\:\:method\(\)\.$#'
+			identifier: method.notFound
+			count: 4
+			path: tests/Service/HelloAssoWebhookServiceTest.php
+
+		-
+			message: '#^Offset mixed on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: tests/Service/HelloAssoWebhookServiceTest.php
+
+		-
+			message: '#^Property Psr\\Log\\AbstractLogger@anonymous/tests/Service/HelloAssoWebhookServiceTest\.php\:368\:\:\$records is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: tests/Service/HelloAssoWebhookServiceTest.php

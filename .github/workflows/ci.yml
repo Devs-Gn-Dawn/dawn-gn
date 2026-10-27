@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php:
+    name: PHP 8.4 (lints, tests, analyse statique)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    defaults:
+      run:
+        working-directory: app
+
+    env:
+      APP_ENV: test
+      APP_SECRET: ci-only-secret-not-used-in-production
+      # En environnement `test`, Doctrine ajoute le suffixe `_test` : la base utilisée est `app_test`.
+      DATABASE_URL: "mysql://root:root@127.0.0.1:3306/app?serverVersion=8.0&charset=utf8mb4"
+      MAILER_DSN: "null://null"
+      MESSENGER_TRANSPORT_DSN: "doctrine://default?auto_setup=0"
+      TRUSTED_PROXIES: ""
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: intl, pdo_mysql, zip, gd, xml, dom, mbstring, ctype, iconv
+          tools: composer:2.10
+          coverage: none
+
+      # `app/.env` n'est pas versionné : Symfony Dotenv exige que le fichier existe.
+      # Les variables nécessaires sont fournies par l'environnement du job (voir `env`).
+      - name: Créer un .env vide
+        run: touch .env
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ runner.os }}-${{ hashFiles('app/composer.json', 'app/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      # `composer.lock` est en `skip-worktree` chez le développeur : la version versionnée
+      # dans git peut être périmée par rapport à `composer.json`. On tente donc d'abord
+      # `composer install` (versions figées si le lock est à jour), puis on retombe sur
+      # `composer update` (dernières versions compatibles) si le lock est absent ou périmé.
+      # À supprimer une fois `composer.lock` commité à jour (voir docs/ROADMAP.md).
+      - name: Installer les dépendances Composer
+        run: |
+          if composer install --no-interaction --no-progress --prefer-dist --no-scripts; then
+            echo "composer install : lock utilisé tel quel."
+          else
+            echo "::warning title=composer.lock::composer.lock absent ou périmé, repli sur composer update."
+            composer update --no-interaction --no-progress --prefer-dist --no-scripts
+          fi
+
+      - name: Audit de sécurité Composer
+        run: composer audit --abandoned=report
+
+      - name: Lints Symfony
+        run: |
+          php bin/console lint:yaml config --parse-tags
+          php bin/console lint:twig templates
+          php bin/console lint:container
+
+      - name: Préparer la base de test
+        run: php bin/console doctrine:database:create --if-not-exists --env=test
+
+      - name: Tests PHPUnit
+        run: vendor/bin/phpunit
+
+      - name: Réchauffer le cache (conteneur pour PHPStan)
+        run: php bin/console cache:warmup --env=test
+
+      - name: PHPStan
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
+      # Non bloquant pour l'instant : le code existant n'est pas encore formaté selon la règle.
+      - name: php-cs-fixer (dry-run, non bloquant)
+        continue-on-error: true
+        run: vendor/bin/php-cs-fixer fix --dry-run --diff --config=.php-cs-fixer.dist.php
+
+  assets:
+    name: Assets (npm audit, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - name: Build
+        run: npm run build
+      # Non bloquant : 3 avis hauts connus dans la chaîne de build de Webpack Encore 4.x (voir docs/ROADMAP.md).
+      - name: npm audit (non bloquant)
+        continue-on-error: true
+        run: npm audit --audit-level=high
