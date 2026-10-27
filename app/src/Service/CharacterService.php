@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Exception\UserFacingException;
 use App\DTO\CreateCharacterDTO;
 use App\Entity\Character;
 use App\Entity\User;
@@ -35,7 +36,7 @@ class CharacterService
     {
         // Validation des valeurs de faction
         if (!in_array($dto->getFaction(), FactionType::getChoices())) {
-            throw new \Exception('Faction invalide');
+            throw new UserFacingException('Faction invalide');
         }
 
         $character = new Character();
@@ -65,7 +66,7 @@ class CharacterService
     public function checkCharacterAccess(Character $character, User $user): void
     {
         if ($character->getUser() !== $user && !$user->isOrga()) {
-            throw new \Exception('Vous n\'êtes pas autorisé à modifier ce personnage.');
+            throw new UserFacingException('Vous n\'êtes pas autorisé à modifier ce personnage.');
         }
     }
 
@@ -75,13 +76,13 @@ class CharacterService
     public function checkCharacterValidation(Character $character): void
     {
         if ($character->isValidated()) {
-            throw new \Exception('Ce personnage est déjà validé.');
+            throw new UserFacingException('Ce personnage est déjà validé.');
         }
         if ($character->isRejected()) {
-            throw new \Exception('Ce personnage a été rejeté.');
+            throw new UserFacingException('Ce personnage a été rejeté.');
         }
         if ($character->isInValidation()) {
-            throw new \Exception('Ce personnage est en cours de validation.');
+            throw new UserFacingException('Ce personnage est en cours de validation.');
         }
     }
 
@@ -98,7 +99,7 @@ class CharacterService
             $character->addSkill($skill, $isOrga ? $cost : null, $isOrga ? $note : null, $isOrga ? $noteOrga : null);
             $this->entityManager->flush();
         } else {
-            throw new \Exception('Cette compétence n\'est pas disponible pour ce personnage');
+            throw new UserFacingException('Cette compétence n\'est pas disponible pour ce personnage');
         }
     }
 
@@ -113,7 +114,7 @@ class CharacterService
         ]);
 
         if (!$skillLearned) {
-            throw new \Exception('Compétence non trouvée');
+            throw new UserFacingException('Compétence non trouvée');
         }
 
         $skillLearned->setCost($cost);
@@ -133,11 +134,11 @@ class CharacterService
         )->first();
 
         if (!$skillLearned) {
-            throw new \Exception('Cette compétence n\'est pas apprise par ce personnage');
+            throw new UserFacingException('Cette compétence n\'est pas apprise par ce personnage');
         }
 
         if ($skillLearned->isLocked() && !$isOrga) {
-            throw new \Exception('Cette compétence est verrouillée et ne peut pas être supprimée');
+            throw new UserFacingException('Cette compétence est verrouillée et ne peut pas être supprimée');
         }
 
         $this->entityManager->remove($skillLearned);
@@ -164,7 +165,7 @@ class CharacterService
     {
         $possession = $this->entityManager->getRepository(Possession::class)->find($possessionId);
         if (!$possession) {
-            throw new \Exception('Équipement non trouvé');
+            throw new UserFacingException('Équipement non trouvé');
         }
 
         $possession->setCost($cost);
@@ -181,11 +182,11 @@ class CharacterService
     {
         $possession = $this->entityManager->getRepository(Possession::class)->find($possessionId);
         if (!$possession) {
-            throw new \Exception('Équipement non trouvé');
+            throw new UserFacingException('Équipement non trouvé');
         }
 
         if ($possession->isLocked() && !$isOrga) {
-            throw new \Exception('Cet équipement est verrouillé et ne peut pas être supprimé');
+            throw new UserFacingException('Cet équipement est verrouillé et ne peut pas être supprimé');
         }
 
         $this->entityManager->remove($possession);
@@ -198,7 +199,7 @@ class CharacterService
     public function addAsset(Character $character, array $data, bool $isOrga = false): CharacterAsset
     {
         if (empty($data['assetId']) && (!$data['isCustom'] ?? false || empty($data['assetName'] ?? null))) {
-            throw new \Exception('Tous les champs sont obligatoires');
+            throw new UserFacingException('Tous les champs sont obligatoires');
         }
 
         if ($data['isCustom'] ?? false) {
@@ -225,7 +226,7 @@ class CharacterService
         } else {
             $asset = $this->entityManager->getRepository(Asset::class)->find($data['assetId']);
             if (!$asset) {
-                throw new \Exception('Asset non trouvé');
+                throw new UserFacingException('Asset non trouvé');
             }
         }
 
@@ -249,12 +250,12 @@ class CharacterService
     public function editAsset(Character $character, int $characterAssetId, array $data): void
     {
         if (empty($data['characterAssetId'])) {
-            throw new \Exception('Tous les champs sont obligatoires');
+            throw new UserFacingException('Tous les champs sont obligatoires');
         }
 
         $characterAsset = $this->entityManager->getRepository(CharacterAsset::class)->find($characterAssetId);
         if (!$characterAsset) {
-            throw new \Exception('Asset non trouvé');
+            throw new UserFacingException('Asset non trouvé');
         }
 
         if (!$characterAsset->getAsset()->isIsCatalog()) {
@@ -283,12 +284,12 @@ class CharacterService
     {
         $characterAsset = $this->entityManager->getRepository(CharacterAsset::class)->find($characterAssetId);
         if (!$characterAsset) {
-            throw new \Exception('Asset non trouvé');
+            throw new UserFacingException('Asset non trouvé');
         }
 
         // Vérifier que l'asset appartient au personnage
         if ($characterAsset->getCharacter() !== $character) {
-            throw new \Exception('Asset non trouvé pour ce personnage');
+            throw new UserFacingException('Asset non trouvé pour ce personnage');
         }
 
         $this->entityManager->remove($characterAsset);
@@ -301,16 +302,16 @@ class CharacterService
     public function addSkillXp(Character $character, int $xp): void
     {
         if ($character->getValidationType() === ValidationType::REJETE) {
-            throw new \Exception('Ce personnage a été rejeté.');
+            throw new UserFacingException('Ce personnage a été rejeté.');
         }
 
         if (!is_numeric($xp) || $xp <= 0) {
-            throw new \Exception('Valeur d\'XP invalide');
+            throw new UserFacingException('Valeur d\'XP invalide');
         }
 
         $availableXp = $character->getAvailableXp();
         if ($xp > $availableXp) {
-            throw new \Exception('Points d\'XP insuffisants');
+            throw new UserFacingException('Points d\'XP insuffisants');
         }
 
         $character->setXpSkill($character->getXpSkill() + $xp);
@@ -323,11 +324,11 @@ class CharacterService
     public function removeSkillXp(Character $character, int $xp): void
     {
         if ($character->getValidationType() === ValidationType::REJETE) {
-            throw new \Exception('Ce personnage a été rejeté.');
+            throw new UserFacingException('Ce personnage a été rejeté.');
         }
 
         if (!is_numeric($xp) || $xp <= 0) {
-            throw new \Exception('Valeur d\'XP invalide');
+            throw new UserFacingException('Valeur d\'XP invalide');
         }
 
         $currentSkillXp = $character->getXpSkill();
@@ -335,7 +336,7 @@ class CharacterService
         $availableXp = min($currentSkillXp - 20, $currentSkillXp - $usedSkillXp);
 
         if ($xp > $availableXp) {
-            throw new \Exception('Points d\'XP insuffisants');
+            throw new UserFacingException('Points d\'XP insuffisants');
         }
 
         $character->setXpSkill($character->getXpSkill() - $xp);
@@ -350,12 +351,12 @@ class CharacterService
         $this->checkCharacterValidation($character);
 
         if (!is_numeric($xp) || $xp <= 0) {
-            throw new \Exception('Valeur d\'XP invalide');
+            throw new UserFacingException('Valeur d\'XP invalide');
         }
 
         $availableXp = $character->getAvailableXp();
         if ($xp > $availableXp) {
-            throw new \Exception('Points d\'XP insuffisants');
+            throw new UserFacingException('Points d\'XP insuffisants');
         }
 
         $character->setXpGear($character->getXpGear() + $xp);
@@ -368,11 +369,11 @@ class CharacterService
     public function removeGearXp(Character $character, int $xp): void
     {
         if ($character->getValidationType() === ValidationType::REJETE) {
-            throw new \Exception('Ce personnage a été rejeté.');
+            throw new UserFacingException('Ce personnage a été rejeté.');
         }
 
         if (!is_numeric($xp) || $xp <= 0) {
-            throw new \Exception('Valeur d\'XP invalide');
+            throw new UserFacingException('Valeur d\'XP invalide');
         }
 
         $currentGearXp = $character->getXpGear();
@@ -380,7 +381,7 @@ class CharacterService
         $availableXp = min($currentGearXp - 10, $currentGearXp - $usedGearXp);
 
         if ($xp > $availableXp) {
-            throw new \Exception('Points d\'XP insuffisants');
+            throw new UserFacingException('Points d\'XP insuffisants');
         }
 
         $character->setXpGear($character->getXpGear() - $xp);
@@ -414,12 +415,12 @@ class CharacterService
     public function reopenValidationWorkflowForStaff(Character $character, User $actor): array
     {
         if (!$actor->isOrga() && !$actor->isAdmin()) {
-            throw new \Exception('Cette action est réservée aux organisateurs et aux administrateurs.');
+            throw new UserFacingException('Cette action est réservée aux organisateurs et aux administrateurs.');
         }
 
         $current = $character->getValidationType();
         if ($current === ValidationType::NON_VALIDE) {
-            throw new \Exception('Ce personnage est déjà en brouillon de validation : le joueur peut déjà le modifier.');
+            throw new UserFacingException('Ce personnage est déjà en brouillon de validation : le joueur peut déjà le modifier.');
         }
 
         $character->setValidationType(ValidationType::NON_VALIDE);
@@ -447,7 +448,7 @@ class CharacterService
     public function changeCharacterTypeForStaff(Character $character, CharacterType $newType, User $actor): array
     {
         if (!$actor->isOrga() && !$actor->isAdmin()) {
-            throw new \Exception('Cette action est réservée aux organisateurs et aux administrateurs.');
+            throw new UserFacingException('Cette action est réservée aux organisateurs et aux administrateurs.');
         }
 
         $previousType = $character->getType();
@@ -515,7 +516,7 @@ class CharacterService
     public function assertClassBelongsToFaction(ClassType $class, FactionType $faction): void
     {
         if ($class->getRequiredFaction() !== $faction) {
-            throw new \Exception(sprintf(
+            throw new UserFacingException(sprintf(
                 'La classe « %s » n\'appartient pas à la faction « %s ».',
                 $class->getLabel(),
                 $faction->getLabel()
@@ -606,7 +607,7 @@ class CharacterService
         User $actor
     ): array {
         if (!$actor->isOrga() && !$actor->isAdmin()) {
-            throw new \Exception('Cette action est réservée aux organisateurs et aux administrateurs.');
+            throw new UserFacingException('Cette action est réservée aux organisateurs et aux administrateurs.');
         }
 
         $toRemove = $this->getSkillLearnedToRemoveForFactionClassChange($character, $newFaction, $newClass);
@@ -640,7 +641,7 @@ class CharacterService
         User $actor
     ): array {
         if (!$actor->isOrga() && !$actor->isAdmin()) {
-            throw new \Exception('Cette action est réservée aux organisateurs et aux administrateurs.');
+            throw new UserFacingException('Cette action est réservée aux organisateurs et aux administrateurs.');
         }
 
         $previousFaction = (string) $character->getFaction();
@@ -696,7 +697,7 @@ class CharacterService
         $this->checkCharacterAccess($character, $user);
 
         if (!$character->isMain()) {
-            throw new \Exception('Seul un personnage principal peut être archivé.');
+            throw new UserFacingException('Seul un personnage principal peut être archivé.');
         }
 
         $character->setType(CharacterType::ARCHIVED);
@@ -708,7 +709,7 @@ class CharacterService
         $this->checkCharacterAccess($character, $user);
 
         if (!($character->isSecondary() || $character->isDraft())) {
-            throw new \Exception('Seul un reroll ou un brouillon peut être promu en personnage principal.');
+            throw new UserFacingException('Seul un reroll ou un brouillon peut être promu en personnage principal.');
         }
 
         $existingMain = $this->entityManager->getRepository(Character::class)->findOneBy([
@@ -716,7 +717,7 @@ class CharacterService
             'type' => CharacterType::MAIN,
         ]);
         if ($existingMain) {
-            throw new \Exception('Vous avez déjà un personnage principal.');
+            throw new UserFacingException('Vous avez déjà un personnage principal.');
         }
 
         $character->setType(CharacterType::MAIN);

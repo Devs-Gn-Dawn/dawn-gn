@@ -13,6 +13,8 @@ use App\Entity\User;
 
 class SecurityController extends AbstractController
 {
+    use JsonErrorResponseTrait;
+
     public function __construct(private EmailService $emailService) {}
 
     #[Route('/login', name: 'app_login')]
@@ -79,7 +81,7 @@ class SecurityController extends AbstractController
 
             return new JsonResponse(['success' => true]);
         } catch (\Exception $e) {
-            return new JsonResponse(['error' => 'Une erreur est survenue lors de l\'envoi du message : ' . $e->getMessage()], 500);
+            return $this->jsonError($e, 500, [], 'Une erreur est survenue lors de l\'envoi du message.');
         }
     }
 }

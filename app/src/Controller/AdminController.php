@@ -24,6 +24,8 @@ use App\Service\UserService;
 #[IsGranted(RoleType::ROLE_ADMIN)]
 class AdminController extends AbstractController
 {
+    use JsonErrorResponseTrait;
+
     private $entityManager;
 
     public function __construct(
@@ -84,7 +86,7 @@ class AdminController extends AbstractController
             $this->userService->createUser($data, $passwordHasher);
             return new JsonResponse(['success' => true]);
         } catch (\Exception $e) {
-            return new JsonResponse(['success' => false, 'error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400, ['success' => false]);
         }
     }
 
@@ -102,7 +104,7 @@ class AdminController extends AbstractController
             $this->userService->updateUser($user, $data);
             return new JsonResponse(['success' => true, 'data' => $data]);
         } catch (\Exception $e) {
-            return new JsonResponse(['success' => false, 'error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400, ['success' => false]);
         }
     }
 
@@ -447,7 +449,7 @@ class AdminController extends AbstractController
             try {
                 $this->emailService->sendInviteEmail($user);
             } catch (\Exception $e) {
-                return new JsonResponse(['success' => false, 'error' => $e->getMessage()], 500);
+                return $this->jsonError($e, 500, ['success' => false]);
             }
         } else {
             $errors = [];
@@ -460,12 +462,14 @@ class AdminController extends AbstractController
                         $player->setPassword('1');
                         $this->entityManager->flush();
                     } catch (\Exception $e) {
-                        $errors[] = $e->getMessage();
+                        // Le détail de l'erreur reste dans les logs serveur, il n'est pas renvoyé au client
+                        $this->jsonErrorLogger?->error('Échec de l\'envoi d\'une invitation', ['userId' => $player->getId(), 'exception' => $e]);
+                        $errors[] = $player->getId();
                     }
                 }
             }
             if (!empty($errors)) {
-                return new JsonResponse(['success' => false, 'error' => $errors], 500);
+                return new JsonResponse(['success' => false, 'error' => sprintf('L\'envoi a échoué pour %d utilisateur(s).', count($errors)), 'failedUserIds' => $errors], 500);
             }
         }
         return new JsonResponse(['success' => true]);

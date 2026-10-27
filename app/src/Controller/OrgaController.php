@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Exception\UserFacingException;
 use App\Entity\RoleType;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,6 +35,8 @@ use App\Service\CharacterService;
 #[IsGranted(RoleType::ROLE_ORGA)]
 class OrgaController extends AbstractController
 {
+    use JsonErrorResponseTrait;
+
     private $entityManager;
 
     public function __construct(
@@ -221,7 +224,7 @@ class OrgaController extends AbstractController
                 'previousValidationType' => $result['previousValidationType'],
             ]);
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
     }
 
@@ -263,7 +266,7 @@ class OrgaController extends AbstractController
 
             return $this->json(array_merge(['success' => true], $preview));
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
     }
 
@@ -290,7 +293,7 @@ class OrgaController extends AbstractController
 
             return $this->json(array_merge(['success' => true], $result));
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
     }
 
@@ -347,7 +350,7 @@ class OrgaController extends AbstractController
 
             return $this->json(array_merge(['success' => true], $result));
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
     }
 
@@ -358,19 +361,19 @@ class OrgaController extends AbstractController
 
         try {
             if (empty($data['userId'] ?? null) || empty($data['message'] ?? null) || empty($data['title'] ?? null)) {
-                throw new \Exception('Données manquantes');
+                throw new UserFacingException('Données manquantes');
             }
 
             $user = $this->entityManager->getRepository(User::class)->find($data['userId']);
             if (!$user) {
-                throw new \Exception('Utilisateur non trouvé');
+                throw new UserFacingException('Utilisateur non trouvé');
             }
 
             $this->emailService->sendContactEmail($user, $data['title'], $data['message'], $this->getUser());
 
             return new JsonResponse(['success' => true]);
         } catch (\Exception $e) {
-            return new JsonResponse(['error' => $e->getMessage()], 500);
+            return $this->jsonError($e, 500);
         }
     }
 
@@ -380,7 +383,7 @@ class OrgaController extends AbstractController
         try {
             $data = json_decode($request->getContent(), true);
             if (!$data) {
-                throw new \Exception('Données JSON invalides');
+                throw new UserFacingException('Données JSON invalides');
             }
 
             $dto = new CreateCharacterDTO();
@@ -396,19 +399,19 @@ class OrgaController extends AbstractController
                 foreach ($errors as $error) {
                     $errorMessages[] = $error->getMessage();
                 }
-                throw new \Exception(implode(', ', $errorMessages));
+                throw new UserFacingException(implode(', ', $errorMessages));
             }
 
             $user = $this->entityManager->getRepository(User::class)->find($dto->getUserId());
             if (!$user) {
-                throw new \Exception('Utilisateur non trouvé');
+                throw new UserFacingException('Utilisateur non trouvé');
             }
 
             $character = $this->characterService->createCharacter($dto, $user, true);
 
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 500);
+            return $this->jsonError($e, 500);
         }
     }
 
@@ -423,7 +426,7 @@ class OrgaController extends AbstractController
             $this->characterService->deleteAsset($characterAsset->getCharacter(), $characterAssetId);
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
     }
 
@@ -435,7 +438,7 @@ class OrgaController extends AbstractController
             $this->characterService->addAsset($character, $data, true);
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
     }
 
@@ -454,7 +457,7 @@ class OrgaController extends AbstractController
             $this->characterService->editSkill($character, $skill, $data['cost'], $data['note'], $data['noteOrga']);
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
     }
 
@@ -469,7 +472,7 @@ class OrgaController extends AbstractController
             $this->characterService->editGear($character, $data['possessionId'], $data['cost'], $data['note'], $data['noteOrga']);
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
     }
 
@@ -506,7 +509,7 @@ class OrgaController extends AbstractController
             $this->characterService->editAsset($character, $data['characterAssetId'], $data);
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
     }
 
@@ -516,7 +519,7 @@ class OrgaController extends AbstractController
         try {
             $data = json_decode($request->getContent(), true);
             if (!isset($data['modeCheckin'])) {
-                throw new \Exception('Données manquantes');
+                throw new UserFacingException('Données manquantes');
             }
 
             $user = $this->getUser();
@@ -528,7 +531,7 @@ class OrgaController extends AbstractController
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
             error_log('modeCheckin error: ' . $e->getMessage());
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
     }
 

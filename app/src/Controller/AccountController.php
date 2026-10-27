@@ -22,6 +22,8 @@ use App\Service\UserService;
 #[IsGranted('ROLE_USER')]
 class AccountController extends AbstractController
 {
+    use JsonErrorResponseTrait;
+
 
     public function __construct(
         private RegistrationRepository $registrationRepository,
@@ -272,7 +274,7 @@ class AccountController extends AbstractController
             $this->userService->updateProfile($user, $data);
             return new JsonResponse(['message' => 'Profil modifié avec succès']);
         } catch (\Exception $e) {
-            return new JsonResponse(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
     }
 
@@ -286,7 +288,7 @@ class AccountController extends AbstractController
             $this->userService->updateLoginInfo($user, $data, $passwordHasher);
             return new JsonResponse(['success' => true]);
         } catch (\Exception $e) {
-            return new JsonResponse(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
     }
 }

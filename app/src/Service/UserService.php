@@ -2,6 +2,7 @@
 
 namespace App\Service;
 
+use App\Exception\UserFacingException;
 use App\Entity\User;
 use App\Entity\FactionType;
 use Doctrine\ORM\EntityManagerInterface;
@@ -19,7 +20,7 @@ class UserService
     public function updateProfile(User $user, array $data): void
     {
         if (!isset($data['name']) || !isset($data['firstname']) || !isset($data['phone']) || !isset($data['droitImage'])) {
-            throw new \Exception('Données manquantes');
+            throw new UserFacingException('Données manquantes');
         }
 
         $user->setName($data['name']);
@@ -36,20 +37,20 @@ class UserService
     public function updateLoginInfo(User $user, array $data, UserPasswordHasherInterface $passwordHasher): void
     {
         if (!$user instanceof User) {
-            throw new \Exception('Utilisateur non trouvé');
+            throw new UserFacingException('Utilisateur non trouvé');
         }
 
         if (isset($data['email']) && $data['email'] !== $user->getEmail()) {
             $existingUser = $this->entityManager->getRepository(User::class)->findOneBy(['email' => $data['email']]);
             if ($existingUser) {
-                throw new \Exception('Cet email est déjà utilisé');
+                throw new UserFacingException('Cet email est déjà utilisé');
             }
             $user->setEmail($data['email']);
         }
 
         if (!empty($data['password'])) {
             if ($data['password'] !== $data['password_confirm']) {
-                throw new \Exception('Les mots de passe ne correspondent pas');
+                throw new UserFacingException('Les mots de passe ne correspondent pas');
             }
             $user->setPassword($passwordHasher->hashPassword($user, $data['password']));
         }
@@ -63,7 +64,7 @@ class UserService
     public function createUser(array $data, UserPasswordHasherInterface $passwordHasher): User
     {
         if (!$data) {
-            throw new \Exception('Données invalides');
+            throw new UserFacingException('Données invalides');
         }
 
         $user = new User();
@@ -91,7 +92,7 @@ class UserService
     public function updateUser(User $user, array $data): void
     {
         if (!$data) {
-            throw new \Exception('Données invalides');
+            throw new UserFacingException('Données invalides');
         }
 
         $user->setName($data['name']);

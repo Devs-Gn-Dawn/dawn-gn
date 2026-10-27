@@ -2,6 +2,8 @@
 
 namespace App\Entity;
 
+use App\Exception\UserFacingException;
+
 use App\Repository\CharacterRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -459,12 +461,12 @@ class Character
     {
         foreach ($this->skillsLearned as $skillLearned) {
             if ($skillLearned->getSkill() === $skill) {
-                throw new \Exception("Compétence déjà apprise");
+                throw new UserFacingException("Compétence déjà apprise");
             }
         }
 
         if ($this->getAvailableSkillsXp() < ($cost ?? $skill->getBaseCost())) {
-            throw new \Exception("Points insuffisants");
+            throw new UserFacingException("Points insuffisants");
         }
 
         $skillLearned = new SkillLearned();
@@ -482,7 +484,7 @@ class Character
     public function addGear(Gear $gear, ?int $cost = null, ?string $note = null, ?string $noteOrga = null): static
     {
         if ($this->getAvailableGearXp() < ($cost ?? $gear->getBaseCost())) {
-            throw new \Exception("Points insuffisants");
+            throw new UserFacingException("Points insuffisants");
         }
         $possession = new Possession();
         $possession->setGear($gear);

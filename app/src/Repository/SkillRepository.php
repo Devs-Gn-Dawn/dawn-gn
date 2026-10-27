@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use App\Exception\UserFacingException;
 use App\Entity\Character;
 use App\Entity\ClassType;
 use App\Entity\Skill;
@@ -26,12 +27,12 @@ class SkillRepository extends ServiceEntityRepository
     {
         $skillCost = $cost ?? $skill->getBaseCost();
         if ($skillCost > $character->getAvailableSkillsXp()) {
-            throw new \Exception('XP insufisant');
+            throw new UserFacingException('XP insufisant');
         }
 
         $availableSkills = $this->findAvailableSkillsForCharacter($character);
         if (in_array($skill, $availableSkills) === false) {
-            throw new \Exception('Compétence invalide');
+            throw new UserFacingException('Compétence invalide');
         }
 
         return true;

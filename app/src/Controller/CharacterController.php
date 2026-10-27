@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Exception\UserFacingException;
 use App\Entity\Character;
 use App\Entity\FactionType;
 use App\Entity\ClassType;
@@ -30,6 +31,8 @@ use App\Service\RichTextSanitizer;
 #[IsGranted('ROLE_USER')]
 class CharacterController extends AbstractController
 {
+    use JsonErrorResponseTrait;
+
     private LoggerInterface $logger;
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -59,7 +62,7 @@ class CharacterController extends AbstractController
                 // Récupérer les données soit du formulaire, soit du JSON
                 $data = $request->getContent() ? json_decode($request->getContent(), true) : $request->request->all();
                 if (!$data) {
-                    throw new \Exception('Données invalides');
+                    throw new UserFacingException('Données invalides');
                 }
 
                 $dto = new CreateCharacterDTO();
@@ -75,7 +78,7 @@ class CharacterController extends AbstractController
                     foreach ($errors as $error) {
                         $errorMessages[] = $error->getMessage();
                     }
-                    throw new \Exception(implode(', ', $errorMessages));
+                    throw new UserFacingException(implode(', ', $errorMessages));
                 }
 
                 $character = $this->characterService->createCharacter($dto, $this->getUser());
@@ -88,9 +91,10 @@ class CharacterController extends AbstractController
                 return $this->redirectToRoute('app_character_index');
             } catch (\Exception $e) {
                 if ($request->getContent()) {
-                    return $this->json(['error' => $e->getMessage()], 400);
+                    return $this->jsonError($e, 400);
                 }
-                $this->addFlash('error', $e->getMessage());
+                $this->logger->error('Erreur lors de la création d\'un personnage', ['exception' => $e]);
+                $this->addFlash('error', $e instanceof UserFacingException ? $e->getMessage() : 'Une erreur est survenue lors de la création du personnage.');
                 return $this->redirectToRoute('app_character_new');
             }
         }
@@ -173,7 +177,7 @@ class CharacterController extends AbstractController
         try {
             $this->characterService->checkCharacterAccess($character, $this->getUser());
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
 
         if ($character->isMain()) {
@@ -214,7 +218,7 @@ class CharacterController extends AbstractController
         try {
             $this->characterService->archiveMainCharacter($character, $this->getUser());
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
 
         return $this->json(['success' => true]);
@@ -226,7 +230,7 @@ class CharacterController extends AbstractController
         try {
             $this->characterService->promoteToMain($character, $this->getUser());
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
 
         return $this->json(['success' => true]);
@@ -241,10 +245,10 @@ class CharacterController extends AbstractController
             $this->characterService->checkCharacterValidation($character);
             // Vérifier que le personnage a un nom, une faction et une classe
             if (empty($character->getName()) || empty($character->getFaction()) || empty($character->getClass())) {
-                throw new \Exception('Votre personnage doit avoir un nom, une faction et une classe avant d\'être soumis.');
+                throw new UserFacingException('Votre personnage doit avoir un nom, une faction et une classe avant d\'être soumis.');
             }
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
 
         $character->setValidationType(ValidationType::EN_COURS);
@@ -260,7 +264,7 @@ class CharacterController extends AbstractController
         try {
             $this->characterService->checkCharacterAccess($character, $this->getUser());
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
 
 
@@ -306,7 +310,7 @@ class CharacterController extends AbstractController
 
             return $this->json($skills);
         } catch (\Exception $e) {
-            return $this->json(['error' => 'Erreur lors du chargement des compétences disponibles.', 'message' => $e->getMessage()], 500);
+            return $this->jsonError($e, 500, [], 'Erreur lors du chargement des compétences disponibles.');
         }
     }
 
@@ -328,7 +332,7 @@ class CharacterController extends AbstractController
                 $isOrga
             );
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
 
         return $this->json(['success' => true]);
@@ -343,11 +347,11 @@ class CharacterController extends AbstractController
         try {
             $this->characterService->checkCharacterAccess($character, $this->getUser());
             if (!$skillId) {
-                throw new \Exception('Paramètre skillId manquant');
+                throw new UserFacingException('Paramètre skillId manquant');
             }
             $this->characterService->deleteSkill($character, $skillId, $this->getUser()->isOrga());
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
 
         return $this->json(['success' => true]);
@@ -362,12 +366,12 @@ class CharacterController extends AbstractController
             $data = json_decode($request->getContent(), true);
             $xp = $data['xp'] ?? null;
             if (!$xp || !is_numeric($xp) || $xp <= 0) {
-                throw new \Exception('Valeur d\'XP invalide');
+                throw new UserFacingException('Valeur d\'XP invalide');
             }
             $this->characterService->removeSkillXp($character, $xp);
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
     }
 
@@ -379,12 +383,12 @@ class CharacterController extends AbstractController
             $data = json_decode($request->getContent(), true);
             $xp = $data['xp'] ?? null;
             if (!$xp || !is_numeric($xp) || $xp <= 0) {
-                throw new \Exception('Valeur d\'XP invalide');
+                throw new UserFacingException('Valeur d\'XP invalide');
             }
             $this->characterService->addSkillXp($character, $xp);
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
     }
 
@@ -397,11 +401,11 @@ class CharacterController extends AbstractController
         try {
             $this->characterService->checkCharacterAccess($character, $this->getUser());
             if (!$possessionId) {
-                throw new \Exception('Aucun équipement sélectionné.');
+                throw new UserFacingException('Aucun équipement sélectionné.');
             }
             $this->characterService->deleteGear($character, $possessionId, $this->getUser()->isOrga());
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
 
         return $this->json(['success' => true]);
@@ -415,12 +419,12 @@ class CharacterController extends AbstractController
             $data = json_decode($request->getContent(), true);
             $xp = $data['xp'] ?? null;
             if (!$xp || !is_numeric($xp) || $xp <= 0) {
-                throw new \Exception('Valeur d\'XP invalide');
+                throw new UserFacingException('Valeur d\'XP invalide');
             }
             $this->characterService->addGearXp($character, $xp);
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
     }
 
@@ -432,12 +436,12 @@ class CharacterController extends AbstractController
             $data = json_decode($request->getContent(), true);
             $xp = $data['xp'] ?? null;
             if (!$xp || !is_numeric($xp) || $xp <= 0) {
-                throw new \Exception('Valeur d\'XP invalide');
+                throw new UserFacingException('Valeur d\'XP invalide');
             }
             $this->characterService->removeGearXp($character, $xp);
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
     }
 
@@ -449,7 +453,7 @@ class CharacterController extends AbstractController
             $this->characterService->checkCharacterAccess($character, $this->getUser());
             $this->characterService->checkCharacterValidation($character);
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
 
         $data = json_decode($request->getContent(), true);
@@ -480,7 +484,7 @@ class CharacterController extends AbstractController
 
             return $this->json($gear);
         } catch (\Exception $e) {
-            return $this->json(['error' => 'Erreur lors du chargement des équipements disponibles.', 'message' => $e->getMessage()], 500);
+            return $this->jsonError($e, 500, [], 'Erreur lors du chargement des équipements disponibles.');
         }
     }
 
@@ -493,11 +497,11 @@ class CharacterController extends AbstractController
             $data = json_decode($request->getContent(), true);
             $gearId = $data['gearId'] ?? null;
             if (!$gearId) {
-                throw new \Exception('Aucun équipement sélectionné.');
+                throw new UserFacingException('Aucun équipement sélectionné.');
             }
             $gear = $this->entityManager->getRepository(Gear::class)->find($gearId);
             if (!$gear) {
-                throw new \Exception('Équipement non trouvé.');
+                throw new UserFacingException('Équipement non trouvé.');
             }
             $this->characterService->addGear(
                 $character,
@@ -509,7 +513,7 @@ class CharacterController extends AbstractController
             );
             return $this->json(['success' => true]);
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
     }
 
@@ -520,18 +524,18 @@ class CharacterController extends AbstractController
             $this->characterService->checkCharacterAccess($character, $this->getUser());
             // Vérifier que le type est valide
             if (!in_array($type, ['main', 'secondary'])) {
-                throw new \Exception('Type de personnage invalide.');
+                throw new UserFacingException('Type de personnage invalide.');
             }
 
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
 
         if ($type === 'main') {
             try {
                 $this->characterService->promoteToMain($character, $this->getUser());
             } catch (\Exception $e) {
-                return $this->json(['error' => $e->getMessage()], 400);
+                return $this->jsonError($e, 400);
             }
             return $this->json(['success' => true]);
         }
@@ -540,10 +544,10 @@ class CharacterController extends AbstractController
         try {
             $this->characterService->checkCharacterValidation($character);
             if ($this->getUser()->hasSecondaryCharacter()) {
-                throw new \Exception('Vous avez déjà un personnage secondaire.');
+                throw new UserFacingException('Vous avez déjà un personnage secondaire.');
             }
         } catch (\Exception $e) {
-            return $this->json(['error' => $e->getMessage()], 400);
+            return $this->jsonError($e, 400);
         }
 
         $character->setType(CharacterType::SECONDARY);
