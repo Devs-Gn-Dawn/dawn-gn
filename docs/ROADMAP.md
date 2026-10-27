@@ -54,11 +54,21 @@ Branche `chore/phase2-dependencies` (non poussée, à relire avant fusion).
 
 ## Phase 3 : CI et filet de tests (2 à 3 jours)
 
-- [ ] Workflow CI : `composer install`, `phpunit`, `composer audit`, `phpstan`, `php-cs-fixer`.
-- [ ] Cibles `test` et `lint` dans le `Makefile`.
-- [ ] `WebTestCase` sur les accès par rôle (Admin, Orga, joueur) pour chaque route sensible, dont `/characters/{id}/check`, `/main` et `/api/classes`.
-- [ ] Tests fonctionnels du webhook HelloAsso.
-- [ ] Remplacer les `error_log`, `dump` et `dd` par le logger PSR.
+Branche `chore/phase3-ci-tests` (non poussée, à relire avant fusion).
+
+- [x] Workflow CI (`.github/workflows/ci.yml`) : PHP 8.4, MySQL 8.0, `composer install` (repli sur `composer update` si `composer.lock` est absent ou périmé), `composer audit --abandoned=report`, `lint:yaml`, `lint:twig`, `lint:container`, `phpunit`, `phpstan`, `php-cs-fixer --dry-run` (non bloquant), build des assets, job `npm audit` informatif. Simulé en local sans `app/.env`, mais pas encore exécuté sur GitHub.
+- [x] PHPStan niveau 5 (extensions Symfony, Doctrine, PHPUnit) avec baseline (121 erreurs existantes dans `app/phpstan-baseline.neon`).
+- [x] Cibles `make test`, `make lint` et `make audit` (base dédiée `app_db_test`, jamais la base de développement).
+- [x] `WebTestCase` sur les accès par rôle (anonyme, joueur, orga, admin) pour les routes `/admin*`, `/orga*` et les routes authentifiées, dont `/characters/{id}/check`, `/characters/main` et `/characters/api/classes/{faction}`, et sur l'IDOR (personnages et compte). 255 tests, 581 assertions.
+- [x] Remplacer les `error_log`, `dump` et `dd` de `app/src` par le logger PSR (`OrgaController`, `ResetPasswordController`). Le jeton de réinitialisation de mot de passe n'est plus journalisé.
+- [x] IDOR corrigé : `AccountController::editRegistration` n'avait aucun contrôle de propriété.
+- [ ] Tests fonctionnels du webhook HelloAsso : seuls le filtre d'IP et le JSON invalide sont couverts (`HelloAssoWebhookControllerTest`). Ajouter un test de bout en bout avec IP autorisée et payload valide (création d'inscription, idempotence).
+- [ ] Commiter `composer.lock` et `symfony.lock` (voir phase 2) puis retirer le repli `composer update` de la CI.
+- [ ] Appliquer le style : lancer `php-cs-fixer fix` (35 fichiers sur 77 à reformater) dans un commit dédié, puis rendre l'étape CI bloquante.
+- [ ] Réduire la baseline PHPStan (121 erreurs) puis monter le niveau (6, 7).
+- [ ] Les tests créent le schéma depuis les entités (`SchemaTool`), pas depuis les migrations : ajouter une vérification `doctrine:schema:validate` / migrations vides en CI.
+- [ ] `User::modeCheckin()` utilise une session PHP native dans l'entité (non testable, contourné par `session.use_cookies=0` dans `phpunit.xml.dist`) : déplacer dans un service avec la session de la requête.
+- [ ] Anomalies relevées par les tests, à traiter en phase 4 : POST JSON vide ou invalide sur `/api/user/create`, `/api/user/{id}/update`, `/api/character/{id}/asset/add` renvoie 500 (TypeError) au lieu de 400 ; `/api/orga/character/{id}/available-skills` et `available-gear` n'ont pas de contrôle de propriété (lecture seule) ; usages dépréciés de `Request::get()`.
 
 ## Phase 4 : durcissement de l'API et des comptes (3 à 4 jours)
 
