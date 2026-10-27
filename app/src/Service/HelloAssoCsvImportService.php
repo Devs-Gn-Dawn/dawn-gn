@@ -57,14 +57,14 @@ class HelloAssoCsvImportService
             return $result;
         }
 
-        $header = array_map('trim', str_getcsv(array_shift($lines), self::CSV_SEPARATOR));
+        $header = array_map('trim', str_getcsv(array_shift($lines), self::CSV_SEPARATOR, "\"", "\\"));
         $result['linesRead'] = count($lines);
 
         $registrationsCreated = [];
 
         foreach ($lines as $index => $line) {
             $lineNum = $index + 2; // 1-based, +1 for header
-            $row = str_getcsv($line, self::CSV_SEPARATOR);
+            $row = str_getcsv($line, self::CSV_SEPARATOR, "\"", "\\");
             if (count($row) < count($header)) {
                 $row = array_pad($row, count($header), '');
             }

@@ -13,14 +13,14 @@
 
 Suite à la faille PHP, la montée en PHP 8.4 est décidée. Elle passe avant les autres chantiers de dépendances.
 
-- [ ] Docker : passer `docker/php/Dockerfile` de `php:8.2-apache` à `php:8.4-apache`, et vérifier les extensions (`pdo_mysql`, `intl`, `zip`, `gd`, Xdebug compatible 8.4).
-- [ ] `composer.json` : fixer `"php": ">=8.4"` (ou `^8.4`) et `config.platform.php`, puis `composer update` pour obtenir des versions compatibles.
+- [x] Docker : passer `docker/php/Dockerfile` de `php:8.2-apache` à `php:8.4-apache`, et vérifier les extensions (`pdo_mysql`, `intl`, `zip`, `gd`, Xdebug compatible 8.4).
+- [x] `composer.json` : fixer `"php": ">=8.4"` (ou `^8.4`) et `config.platform.php`, puis `composer update` pour obtenir des versions compatibles.
 - [ ] Vérifier la compatibilité de Symfony 7.2 et des bundles avec PHP 8.4. Les versions actuelles peuvent émettre des dépréciations, ce qui renforce l'intérêt du passage à Symfony 7.4 LTS (phase 7).
-- [ ] Corriger les dépréciations propres à PHP 8.4, en particulier les paramètres typés implicitement nullables (`Type $x = null` devient `?Type $x = null`).
-- [ ] Lancer les tests et parcourir les logs de dépréciation en dev.
+- [x] Corriger les dépréciations propres à PHP 8.4, en particulier les paramètres typés implicitement nullables (`Type $x = null` devient `?Type $x = null`).
+- [x] Lancer les tests et parcourir les logs de dépréciation en dev.
 - [ ] Mettre à jour l'hébergement de production (version PHP du serveur, modules) et le script de déploiement avant de déployer le code.
-- [ ] Environnement de dev local (`docker/docker-compose.yml`, services web, db MySQL 8.0, adminer, mailhog) : reconstruire l'image web en PHP 8.4 (`docker compose build --no-cache`) et vérifier que `make up`, `make install` et `make migrate` fonctionnent.
-- [ ] Ajouter la cible `bash` au `Makefile` (`docker compose exec web bash`), citée dans le README mais absente, et l'inscrire dans `.PHONY` et `make help`.
+- [x] Environnement de dev local (`docker/docker-compose.yml`, services web, db MySQL 8.0, adminer, mailhog) : reconstruire l'image web en PHP 8.4 (`docker compose build --no-cache`) et vérifier que `make up`, `make install` et `make migrate` fonctionnent.
+- [x] Ajouter la cible `bash` au `Makefile` (`docker compose exec web bash`), citée dans le README mais absente, et l'inscrire dans `.PHONY` et `make help`.
 - [ ] Confirmer le correctif de la faille visé (version de PHP corrigée, exemple 8.4.x) et vérifier la version installée en prod.
 
 ## Phase 1 : correctifs de sécurité urgents (1 à 2 jours)

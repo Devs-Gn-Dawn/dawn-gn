@@ -1,4 +1,4 @@
-.PHONY: up down migrate migration-status install build dev watch clean
+.PHONY: up down bash migrate migration-status install build dev watch clean
 
 # Démarrer les conteneurs Docker
 up:
@@ -7,6 +7,10 @@ up:
 # Arrêter les conteneurs Docker
 down:
 	docker compose down
+
+# Ouvrir un terminal dans le conteneur PHP
+bash:
+	docker compose exec web bash
 
 # Exécuter les migrations Doctrine
 migrate:
@@ -42,6 +46,7 @@ help:
 	@echo "Commandes disponibles:"
 	@echo "  make up        - Démarre les conteneurs Docker"
 	@echo "  make down      - Arrête les conteneurs Docker"
+	@echo "  make bash      - Ouvre un terminal dans le conteneur PHP"
 	@echo "  make migrate   - Exécute les migrations Doctrine"
 	@echo "  make migration-status - Affiche le statut des migrations"
 	@echo "  make build     - Build les assets pour la production"
