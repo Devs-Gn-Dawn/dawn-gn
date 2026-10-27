@@ -17,10 +17,12 @@ class ApiPayloadValidationTest extends DatabaseWebTestCase
         yield 'modification utilisateur' => ['/api/user/{u}/update'];
         yield 'filtre utilisateurs' => ['/api/user/filter'];
         yield 'envoi invitation' => ['/api/send-invite'];
+        yield 'contact joueur' => ['/api/contact_player'];
         yield 'création personnage orga' => ['/api/create_character'];
         yield 'ajout asset' => ['/api/character/{c}/asset/add'];
         yield 'ajout compétence' => ['/characters/api/character/{c}/skill/add'];
         yield 'ajout équipement' => ['/characters/api/character/{c}/gear/add'];
+        yield 'contact public' => ['/api/contact'];
     }
 
     /**

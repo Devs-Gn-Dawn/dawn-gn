@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Exception\UserFacingException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\RateLimiter\RateLimit;
 use Symfony\Contracts\Service\Attribute\Required;
 
 /**
@@ -41,5 +42,19 @@ trait JsonErrorResponseTrait
         }
 
         return new JsonResponse($extra + ['error' => $message], $status);
+    }
+
+    /**
+     * Réponse 429 (limite de débit atteinte) avec l'en-tête Retry-After.
+     */
+    protected function tooManyRequests(RateLimit $limit): JsonResponse
+    {
+        $retryAfter = max(1, $limit->getRetryAfter()->getTimestamp() - time());
+
+        return new JsonResponse(
+            ['success' => false, 'error' => sprintf('Trop de messages envoyés. Réessayez dans %d minute(s).', (int) ceil($retryAfter / 60))],
+            429,
+            ['Retry-After' => (string) $retryAfter]
+        );
     }
 }

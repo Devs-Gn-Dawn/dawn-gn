@@ -34,11 +34,13 @@ use App\Service\CharacterService;
 use Psr\Log\LoggerInterface;
 use App\DTO\Api\AssetAddPayload;
 use App\DTO\Api\AssetEditPayload;
+use App\DTO\Api\ContactPlayerPayload;
 use App\DTO\Api\CreateCharacterPayload;
 use App\DTO\Api\GearEditPayload;
 use App\DTO\Api\ModeCheckinPayload;
 use App\DTO\Api\SkillEditPayload;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 #[IsGranted(RoleType::ROLE_ORGA)]
 class OrgaController extends AbstractController
@@ -364,25 +366,27 @@ class OrgaController extends AbstractController
     }
 
     #[Route('/api/contact_player', name: 'api_contact_player', methods: ['POST'])]
-    public function contactPlayer(Request $request): JsonResponse
-    {
-        $data = json_decode($request->getContent(), true);
+    public function contactPlayer(
+        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] ContactPlayerPayload $payload,
+        RateLimiterFactoryInterface $contactPlayerLimiter
+    ): JsonResponse {
+        // Limite d'envois par orga : évite qu'un compte (ou un jeton volé) serve de relais de spam.
+        $limit = $contactPlayerLimiter->create((string) $this->getUser()?->getUserIdentifier())->consume();
+        if (!$limit->isAccepted()) {
+            return $this->tooManyRequests($limit);
+        }
 
         try {
-            if (empty($data['userId'] ?? null) || empty($data['message'] ?? null) || empty($data['title'] ?? null)) {
-                throw new UserFacingException('Données manquantes');
-            }
-
-            $user = $this->entityManager->getRepository(User::class)->find($data['userId']);
+            $user = $this->entityManager->getRepository(User::class)->find((int) $payload->userIdOrNull());
             if (!$user) {
                 throw new UserFacingException('Utilisateur non trouvé');
             }
 
-            $this->emailService->sendContactEmail($user, $data['title'], $data['message'], $this->getUser());
+            $this->emailService->sendContactEmail($user, (string) $payload->title, (string) $payload->message, $this->getUser());
 
             return new JsonResponse(['success' => true]);
         } catch (\Exception $e) {
-            return $this->jsonError($e, 500);
+            return $this->jsonError($e, 500, ['success' => false]);
         }
     }
 

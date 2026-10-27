@@ -1,0 +1,23 @@
+framework:
+    rate_limiter:
+        # POST /api/contact_player : mails d'un orga vers un joueur (clé = identifiant de l'orga)
+        contact_player:
+            policy: sliding_window
+            limit: 20
+            interval: '1 hour'
+
+        # POST /api/contact : formulaire de contact, ouvert aux visiteurs (clé = IP, ou compte si connecté)
+        contact_public:
+            policy: sliding_window
+            limit: 5
+            interval: '15 minutes'
+
+when@test:
+    framework:
+        rate_limiter:
+            # Compteurs en mémoire du noyau de test : ils survivent aux requêtes d'un même test (contrairement
+            # au pool de cache, vidé entre deux requêtes par le reset des services) et jamais d'un test à l'autre.
+            contact_player:
+                storage_service: app.test.rate_limiter_storage
+            contact_public:
+                storage_service: app.test.rate_limiter_storage

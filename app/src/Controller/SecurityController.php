@@ -10,6 +10,9 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use App\Service\EmailService;
 use App\Entity\User;
+use App\DTO\Api\PublicContactPayload;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 class SecurityController extends AbstractController
 {
@@ -41,25 +44,28 @@ class SecurityController extends AbstractController
     }
 
     #[Route('/api/contact', name: 'app_account_contact', methods: ['POST'])]
-    public function contact(Request $request): JsonResponse
-    {
-        $data = json_decode($request->getContent(), true);
+    public function contact(
+        Request $request,
+        #[MapRequestPayload(acceptFormat: 'json', validationFailedStatusCode: 400)] PublicContactPayload $payload,
+        RateLimiterFactoryInterface $contactPublicLimiter
+    ): JsonResponse {
+        /** @var User|null $user */
         $user = $this->getUser();
-        /**
-         * @var User $user
-         */
 
-        if (empty($data['subject'] ?? null) || empty($data['message'] ?? null)) {
-            return new JsonResponse(['error' => 'Données manquantes'], 400);
+        // Route ouverte aux visiteurs non connectés : limite par IP (par compte quand l'utilisateur est connecté).
+        $limitKey = $user instanceof User ? 'user_'.$user->getId() : 'ip_'.($request->getClientIp() ?? 'unknown');
+        $limit = $contactPublicLimiter->create($limitKey)->consume();
+        if (!$limit->isAccepted()) {
+            return $this->tooManyRequests($limit);
         }
 
         $userMainFaction = '';
 
         if (!$user instanceof User) {
-            $emailFrom = $data['email'] ?? null;
+            $emailFrom = $payload->email;
         } else {
             $emailFrom = $user->getEmail();
-            if (($data['generic'] ?? 0) == 1) {
+            if ($payload->isGeneric()) {
                 $userMainFaction = '';
             } elseif ($user->getFaction()) {
                 $userMainFaction = $user->getFaction();
@@ -77,7 +83,7 @@ class SecurityController extends AbstractController
         $orgaEmail = \App\Entity\OrgasType::getEmail($userMainFaction);
 
         try {
-            $this->emailService->sendContactToOrga($orgaEmail, $data['subject'], $data['message'], $emailFrom, $user);
+            $this->emailService->sendContactToOrga($orgaEmail, (string) $payload->subject, (string) $payload->message, $emailFrom, $user);
 
             return new JsonResponse(['success' => true]);
         } catch (\Exception $e) {

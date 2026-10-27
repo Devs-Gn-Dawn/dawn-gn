@@ -41,3 +41,9 @@ services:
   App\Controller\HelloAssoWebhookController:
     arguments:
       $logger: '@monolog.logger.webhook'
+
+when@test:
+    services:
+        # Stockage en mémoire des limiteurs de débit (contact, connexion) : voir config/packages/rate_limiter.yaml
+        app.test.rate_limiter_storage:
+            class: Symfony\Component\RateLimiter\Storage\InMemoryStorage

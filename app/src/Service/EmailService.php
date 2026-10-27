@@ -17,6 +17,8 @@ class EmailService
 
     private const SENDER_EMAIL = 'no-reply@dawn-gn.com';
     private const SENDER_NAME = 'Dawn GN';
+    private const MAX_SUBJECT_LENGTH = 150;
+    private const MAX_MESSAGE_LENGTH = 5000;
     private Address $senderAddress;
 
     public function __construct(
@@ -66,6 +68,9 @@ class EmailService
      */
     public function sendContactEmail(User $to, string $subject, string $message, ?User $from = null): void
     {
+        $subject = PlainTextSanitizer::line($subject, self::MAX_SUBJECT_LENGTH);
+        $message = PlainTextSanitizer::multiline($message, self::MAX_MESSAGE_LENGTH);
+
         $email = (new TemplatedEmail())
             ->from($this->senderAddress)
             ->to($to->getEmail())
@@ -86,6 +91,9 @@ class EmailService
      */
     public function sendContactToOrga(string $toEmail, string $subject, string $message, ?string $replyToEmail = null, ?User $user = null): void
     {
+        $subject = PlainTextSanitizer::line($subject, self::MAX_SUBJECT_LENGTH);
+        $message = PlainTextSanitizer::multiline($message, self::MAX_MESSAGE_LENGTH);
+
         $email = (new TemplatedEmail())
             ->from($this->senderAddress)
             ->to($toEmail)
