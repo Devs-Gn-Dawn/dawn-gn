@@ -1,5 +1,6 @@
 // import "./bootstrap.js";
 require("./styles/app.css");
+require("@fortawesome/fontawesome-free/css/all.min.css");
 
 // Start with a simpler configuration
 // console.log("Welcome to Dawn GN!");
