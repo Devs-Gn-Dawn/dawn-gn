@@ -61,7 +61,7 @@ enum EventType: string
             self::EVENTS[5] => 'Dawn 37',
             self::EVENTS[6] => 'Dawn 38',
             self::EVENTS[7] => 'Dawn 39',
-            self::EVENTS[8] => 'Dawn 40',
+            self::EVENTS[8] => 'Dawn AS',
             self::EVENTS[9] => 'Autre',
             self::EVENTS[10] => 'Dawn 31',
             default => 'Inconnu',
@@ -80,7 +80,7 @@ enum EventType: string
             self::EVENTS[5] => 'Dawn 37',
             self::EVENTS[6] => 'Dawn 38',
             self::EVENTS[7] => 'Dawn 39',
-            self::EVENTS[8] => 'Dawn 40',
+            self::EVENTS[8] => 'Dawn AS',
             self::EVENTS[9] => 'Autre',
             self::EVENTS[10] => 'Dawn 31',
         };
